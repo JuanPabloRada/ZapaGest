@@ -4,7 +4,7 @@ const tienePermiso = requerirRol("DUENO", "ADMIN");
 if (!tienePermiso) document.querySelector(".dashboard").hidden = true;
 
 // ===== CONFIGURACIÓN =====
-const MAX_PARES = 10000; // decisión del Product Owner: máximo por ingreso (evita un cero de más)
+const MAX_PARES = 100000; // decisión del Product Owner (Sprint 3): máximo por ingreso
 
 // El listado de últimos ingresos depende de que Juan Pablo confirme su GET (ruta y campos).
 // Mientras tanto la tabla se oculta; cuando exista, pasa a true.
@@ -76,9 +76,15 @@ function dinero(numero) {
     return "$" + Number(numero).toLocaleString("es-CO");
 }
 
+// miles, leerEntero, restringirADigitos y textoProducto vienen de js/formato.js
+const formatoNumero = miles;
+
 function textoElegido(select) {
     return select.selectedOptions[0]?.text ?? "";
 }
+
+// Primero el nombre (marca + modelo) y después la referencia, que se conserva
+const textoModelo = m => `${textoProducto(m)} (${m.referencia})`;
 
 // opciones: [{ valor, texto }]
 function llenarSelect(select, opciones, textoInicial) {
@@ -87,6 +93,11 @@ function llenarSelect(select, opciones, textoInicial) {
         opciones.map(o => `<option value="${escapar(String(o.valor))}">${escapar(o.texto)}</option>`).join("");
     select.disabled = opciones.length === 0;
 }
+
+// ===== CAMPO DE CANTIDAD: SOLO DÍGITOS =====
+// restringirADigitos (formato.js) evita el error de "10.00" = 10.000
+restringirADigitos(inputCantidad, () =>
+    mostrarMensaje("La cantidad solo puede tener números, sin puntos ni comas.", "error"));
 
 // ===== FORMULARIO =====
 
@@ -153,17 +164,27 @@ form.addEventListener("submit", async event => {
 
     const bodega = bodegas.find(b => String(b.id) === selBodega.value);
     const modelo = modeloElegido();
-    const cantidad = Number(inputCantidad.value);
+    const cantidad = leerEntero(inputCantidad);
 
     if (!bodega) return mostrarMensaje("Elige la bodega donde entra la mercancía.", "error");
     if (!modelo) return mostrarMensaje("Elige la referencia.", "error");
     if (!selColor.value) return mostrarMensaje("Elige el color.", "error");
     if (!selTalla.value) return mostrarMensaje("Elige la talla.", "error");
     if (!selCalidad.value) return mostrarMensaje("Elige la calidad.", "error");
-    if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > MAX_PARES) {
+
+    if (!Number.isInteger(cantidad)) {
         inputCantidad.focus();
-        return mostrarMensaje(`La cantidad debe ser un número entero entre 1 y ${MAX_PARES.toLocaleString("es-CO")} pares.`, "error");
+        return mostrarMensaje("Escribe la cantidad con números, sin puntos, comas ni letras.", "error");
     }
+    if (cantidad < 1 || cantidad > MAX_PARES) {
+        inputCantidad.focus();
+        return mostrarMensaje(`La cantidad debe estar entre 1 y ${formatoNumero(MAX_PARES)} pares por ingreso.`, "error");
+    }
+
+    const descripcion = `${textoModelo(modelo)} · ${textoElegido(selColor)} · ${textoElegido(selTalla)} · ${textoElegido(selCalidad)}`;
+
+    // Confirmación antes de guardar: así un "10.000" que debía ser "10" se detecta a tiempo
+    if (!confirm(`Vas a ingresar ${formatoNumero(cantidad)} ${cantidad === 1 ? "par" : "pares"} de ${descripcion} en ${bodega.nombre}. ¿Confirmas?`)) return;
 
     const datos = {
         ubicacionId: bodega.id,
@@ -173,14 +194,13 @@ form.addEventListener("submit", async event => {
         calidadId: Number(selCalidad.value),
         cantidad,
     };
-    const descripcion = `${modelo.referencia} · ${textoElegido(selColor)} · ${textoElegido(selTalla)} · ${textoElegido(selCalidad)}`;
 
     botonGuardar.disabled = true; // evita doble clic
     try {
         const respuesta = await registrarIngreso(datos);
         mostrarMensaje(
-            `Se registraron ${cantidad} pares de ${descripcion} en ${bodega.nombre}. ` +
-            `Ahora hay ${respuesta.stockEnUbicacion} en esa bodega.`, "ok");
+            `Se registraron ${formatoNumero(cantidad)} pares de ${descripcion} en ${bodega.nombre}. ` +
+            `Ahora hay ${formatoNumero(respuesta.stockEnUbicacion)} en esa bodega.`, "ok");
 
         // Se conservan la bodega y la referencia: quien recibe cajas repite el ingreso
         selColor.value = selTalla.value = selCalidad.value = inputCantidad.value = "";
@@ -195,16 +215,18 @@ form.addEventListener("submit", async event => {
 });
 
 // ===== ÚLTIMOS INGRESOS (solo si MOSTRAR_ULTIMOS_INGRESOS) =====
+// Si el GET trae marca/modelo se muestran; si solo trae referencia, la columna Modelo queda vacía.
 
 function dibujarIngresos(lista) {
     tbody.innerHTML = lista.map(i => `<tr>
         <td>${escapar(new Date(i.fecha).toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short" }))}</td>
+        <td>${escapar([i.marca, i.modelo].filter(Boolean).join(" "))}</td>
         <td>${escapar(i.referencia)}</td>
         <td>${escapar(i.color)}</td>
         <td>${escapar(i.talla)}</td>
         <td>${escapar(i.calidad)}</td>
         <td>${escapar(i.ubicacion)}</td>
-        <td>${escapar(String(i.cantidad))}</td>
+        <td>${escapar(formatoNumero(i.cantidad))}</td>
         <td>${escapar(i.usuario)}</td>
     </tr>`).join("");
     textoVacio.hidden = lista.length > 0;
@@ -240,7 +262,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     if (rModelos.status === "fulfilled") {
         modelos = rModelos.value.filter(m => m.activa !== false); // una referencia inactiva no genera variantes
-        llenarSelect(selReferencia, modelos.map(m => ({ valor: m.id, texto: `${m.referencia} · ${m.nombre}` })),
+        llenarSelect(selReferencia, modelos.map(m => ({ valor: m.id, texto: textoModelo(m) })),
             modelos.length ? "Elige la referencia" : "No hay referencias creadas");
     }
     if (MOSTRAR_ULTIMOS_INGRESOS && rIngresos.status === "fulfilled") dibujarIngresos(rIngresos.value);

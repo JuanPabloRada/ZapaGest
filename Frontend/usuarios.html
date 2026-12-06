@@ -71,9 +71,12 @@
                     <span>Traslados</span>
                 </a>
 
+                <a href="ventas.html" class="menu-item">
+                    <i class="fa-solid fa-cash-register"></i>
+                    <span>Ventas</span>
+                </a>
+
             </nav>
-
-
 
         </aside>
 
@@ -127,7 +130,7 @@
 
             <section class="dashboard">
                 <h1>Usuarios</h1>
-                <p class="descripcion">Crea usuarios y asigna sus roles de acceso.</p>
+                <p class="descripcion">Crea usuarios y asigna su rol y su ubicación. La ubicación define qué puede hacer cada uno en los traslados.</p>
                 <div class="bodegas-grid">
                     <section class="panel">
                         <h2>Nuevo usuario</h2>
@@ -152,6 +155,10 @@
                                     <option value="DUENO">Dueño</option>
                                 </select>
                             </div>
+                            <div class="form-group">
+                                <label for="ubicacion">Ubicación</label>
+                                <select class="rol-diseno" id="ubicacion" name="ubicacionId" required></select>
+                            </div>
                             <button type="submit" id="guardarBtn">Crear usuario</button>
                             <p id="mensaje" class="mensaje" role="status"></p>
                         </form>
@@ -167,6 +174,7 @@
                                     <th>Nombre</th>
                                     <th>Usuario</th>
                                     <th>Rol</th>
+                                    <th>Ubicación</th>
                                     <th>Estado</th>
                                     <th>Acción</th>
 

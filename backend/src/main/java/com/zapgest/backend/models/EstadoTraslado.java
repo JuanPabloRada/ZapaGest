@@ -5,9 +5,11 @@ package com.zapgest.backend.models;
 //   EN_MOVIMIENTO -> el stock ya salio del origen y va en transito (no esta en ninguna ubicacion)
 //   LLEGO         -> el stock entro al destino; el traslado se cierra
 //   CANCELADO     -> solo desde SOLICITADO
+//   RECHAZADO     -> solo desde EN_MOVIMIENTO: llego mercancia equivocada y los pares vuelven al origen
 public enum EstadoTraslado {
     SOLICITADO,
     EN_MOVIMIENTO,
     LLEGO,
-    CANCELADO
+    CANCELADO,
+    RECHAZADO
 }

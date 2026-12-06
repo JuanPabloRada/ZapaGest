@@ -168,8 +168,8 @@ class TrasladoServiceTest {
     void cantidadCeroOSuperiorAlTopeSeRechaza() {
         assertThatThrownBy(() -> service.solicitar(new TrasladoRequest(8L, 9L, 101L, 0), "admin1"))
                 .hasMessage("La cantidad debe ser mayor que cero.");
-        assertThatThrownBy(() -> service.solicitar(new TrasladoRequest(8L, 9L, 101L, 10_001), "admin1"))
-                .hasMessage("La cantidad no puede superar 10000 pares por traslado.");
+        assertThatThrownBy(() -> service.solicitar(new TrasladoRequest(8L, 9L, 101L, 100_001), "admin1"))
+                .hasMessage("La cantidad no puede superar 100000 pares por traslado.");
     }
 
     @Test
@@ -295,6 +295,53 @@ class TrasladoServiceTest {
         assertThatThrownBy(() -> service.despachar(77L, "admin1"))
                 .isInstanceOf(RecursoNoEncontradoException.class)
                 .hasMessage("El traslado no existe.");
+    }
+
+    // ---------- rechazar (Sprint 3) ----------
+
+    @Test
+    void rechazarDevuelveLosParesAlOrigenYGuardaElMotivo() {
+        traslado(EstadoTraslado.EN_MOVIMIENTO);
+
+        TrasladoResponse r = service.rechazar(1L, "  Llegaron tallas 40 en vez de 38 ", "admin1");
+
+        assertThat(r.estado()).isEqualTo("RECHAZADO");
+        assertThat(r.motivoRechazo()).isEqualTo("Llegaron tallas 40 en vez de 38");
+        assertThat(r.rechazadoEn()).isNotNull();
+        verify(inventarioService).sumarStock(101L, 8L, 5);            // vuelve al ORIGEN (Bodega 8)
+        verify(movimientoService).registrarTraslado(variante, bodega, 5, admin);
+        verify(inventarioService, never()).sumarStock(101L, 9L, 5);   // nunca entra al destino
+    }
+
+    @Test
+    void sinMotivoNoSeRechaza() {
+        traslado(EstadoTraslado.EN_MOVIMIENTO);
+        for (String motivo : new String[] { null, "", "   " }) {
+            assertThatThrownBy(() -> service.rechazar(1L, motivo, "admin1"))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessage("Escribe el motivo del rechazo.");
+        }
+        assertThatThrownBy(() -> service.rechazar(1L, "x".repeat(256), "admin1"))
+                .hasMessage("El motivo no puede superar 255 caracteres.");
+        verifyNoInteractions(inventarioService, movimientoService);
+    }
+
+    @Test
+    void soloSeRechazaUnTrasladoEnMovimiento() {
+        for (EstadoTraslado estado : new EstadoTraslado[] { EstadoTraslado.SOLICITADO, EstadoTraslado.LLEGO,
+                EstadoTraslado.CANCELADO, EstadoTraslado.RECHAZADO }) {
+            traslado(estado);
+            assertThatThrownBy(() -> service.rechazar(1L, "Mercancia equivocada", "admin1"))
+                    .isInstanceOf(EstadoNoPermitidoException.class)
+                    .hasMessage("Solo se puede rechazar un traslado En movimiento.");
+        }
+        verifyNoInteractions(inventarioService, movimientoService);
+    }
+
+    @Test
+    void unTrasladoRechazadoYaNoSeRecibe() {
+        traslado(EstadoTraslado.RECHAZADO);
+        assertThatThrownBy(() -> service.recibir(1L, "admin1")).isInstanceOf(EstadoNoPermitidoException.class);
     }
 
     // ---------- listar ----------

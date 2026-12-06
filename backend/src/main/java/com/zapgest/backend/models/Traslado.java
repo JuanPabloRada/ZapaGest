@@ -79,4 +79,15 @@ public class Traslado {
 
     @Column(name = "cancelado_en")
     private Instant canceladoEn;
+
+    // Sprint 3: el destino rechaza la llegada (mercancia equivocada); los pares vuelven al origen
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "rechazado_por")
+    private Usuario rechazadoPor;
+
+    @Column(name = "rechazado_en")
+    private Instant rechazadoEn;
+
+    @Column(name = "motivo_rechazo", length = 255)
+    private String motivoRechazo;
 }

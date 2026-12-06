@@ -3,7 +3,7 @@ package com.zapgest.backend.dto.traslado;
 import java.time.Instant;
 
 // Lo que lee la pantalla de traslados (Frontend/js/traslados.js). Sin costos ni precios.
-// estado: SOLICITADO, EN_MOVIMIENTO, LLEGO o CANCELADO. Las fechas son null hasta que pasa ese paso.
+// estado: SOLICITADO, EN_MOVIMIENTO, LLEGO, CANCELADO o RECHAZADO. Las fechas son null hasta que pasa ese paso.
 public record TrasladoResponse(
         Long id,
         Long origenId,
@@ -22,5 +22,7 @@ public record TrasladoResponse(
         Instant solicitadoEn,
         Instant despachadoEn,
         Instant recibidoEn,
-        Instant canceladoEn) {
+        Instant canceladoEn,
+        Instant rechazadoEn,
+        String motivoRechazo) {
 }

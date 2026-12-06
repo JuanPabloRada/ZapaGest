@@ -27,12 +27,14 @@ import com.zapgest.backend.repositories.VarianteRepository;
 //   despachar -> EN_MOVIMIENTO  (sale del origen, movimiento TRASLADO -N en el origen)
 //   recibir   -> LLEGO          (entra al destino, movimiento TRASLADO +N en el destino)
 //   cancelar  -> CANCELADO      (solo desde SOLICITADO)
+//   rechazar  -> RECHAZADO      (solo desde EN_MOVIMIENTO; los pares vuelven al origen, movimiento TRASLADO +N en el origen)
 // Cada accion corre en UNA transaccion: si algo falla, no queda nada a medias.
 @Service
 public class TrasladoService {
 
     private static final Long NEGOCIO_ID = 1L; // por ahora solo existe el negocio 1
-    static final int MAX_CANTIDAD = 10_000;    // mismo tope que el ingreso de mercancia
+    static final int MAX_CANTIDAD = 100_000;   // mismo tope que el ingreso de mercancia
+    static final int MAX_MOTIVO = 255;
 
     private final TrasladoRepository trasladoRepository;
     private final UbicacionRepository ubicacionRepository;
@@ -164,6 +166,36 @@ public class TrasladoService {
         return aRespuesta(trasladoRepository.save(traslado));
     }
 
+    // Sprint 3: llego mercancia equivocada. El destino no la recibe: los pares vuelven al ORIGEN
+    // y queda registrado quien, cuando y por que. Lo puede hacer cualquier Administrador (decision del PO).
+    @Transactional
+    public TrasladoResponse rechazar(Long id, String motivo, String usernameActual) {
+        String limpio = motivo == null ? "" : motivo.trim();
+        if (limpio.isEmpty()) {
+            throw new IllegalArgumentException("Escribe el motivo del rechazo.");
+        }
+        if (limpio.length() > MAX_MOTIVO) {
+            throw new IllegalArgumentException("El motivo no puede superar " + MAX_MOTIVO + " caracteres.");
+        }
+        Traslado traslado = paraCambiar(id);
+        if (traslado.getEstado() != EstadoTraslado.EN_MOVIMIENTO) {
+            throw new EstadoNoPermitidoException("Solo se puede rechazar un traslado En movimiento.");
+        }
+        Usuario usuario = usuario(usernameActual);
+
+        // Vuelve al origen (la ubicacion no se pudo desactivar mientras el traslado estaba pendiente)
+        inventarioService.sumarStock(traslado.getVariante().getId(), traslado.getOrigen().getId(),
+                traslado.getCantidad());
+        movimientoService.registrarTraslado(traslado.getVariante(), traslado.getOrigen(),
+                traslado.getCantidad(), usuario);
+
+        traslado.setEstado(EstadoTraslado.RECHAZADO);
+        traslado.setRechazadoPor(usuario);
+        traslado.setRechazadoEn(Instant.now());
+        traslado.setMotivoRechazo(limpio);
+        return aRespuesta(trasladoRepository.save(traslado));
+    }
+
     // ---------- ayudas ----------
 
     private Traslado paraCambiar(Long id) {
@@ -203,6 +235,8 @@ public class TrasladoService {
                 t.getSolicitadoEn(),
                 t.getDespachadoEn(),
                 t.getRecibidoEn(),
-                t.getCanceladoEn());
+                t.getCanceladoEn(),
+                t.getRechazadoEn(),
+                t.getMotivoRechazo());
     }
 }

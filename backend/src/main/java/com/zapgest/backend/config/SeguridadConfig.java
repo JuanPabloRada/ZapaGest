@@ -88,6 +88,8 @@ public class SeguridadConfig {
                         .requestMatchers("/api/traslados/**").hasAnyRole("DUENO", "ADMIN")
                         // HU-16 Ventas (Sprint 3): registrar lo hacen los tres roles; la lista, Dueno y Admin
                         .requestMatchers(HttpMethod.POST, "/api/ventas").hasAnyRole("DUENO", "ADMIN", "VENDEDOR")
+                        // Devoluciones y garantias: devuelven dinero o pares, solo Dueno y Administrador
+                        .requestMatchers(HttpMethod.POST, "/api/ventas/*/posventa").hasAnyRole("DUENO", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/ventas/disponibles").hasAnyRole("DUENO", "ADMIN", "VENDEDOR")
                         .requestMatchers(HttpMethod.GET, "/api/ventas/**").hasAnyRole("DUENO", "ADMIN")
                         // Catalogo y opciones para el ingreso (HU-05/HU-07): solo DUENO y ADMIN, porque

@@ -176,6 +176,38 @@
                         </form>
                     </section>
 
+                    <!-- Corrección de inventario (error humano): solo Dueño y Administrador, con motivo -->
+                    <section class="panel" id="panelAjuste" hidden>
+                        <h2>Corregir inventario</h2>
+                        <p class="descripcion">Si alguien se equivocó (ej. ingresó 100 en vez de 10), deja aquí la cantidad real. Queda registrado quién, cuándo y por qué.</p>
+                        <form id="ajusteForm" novalidate>
+                            <div class="form-group">
+                                <label for="ajUbicacion">Ubicación</label>
+                                <select id="ajUbicacion"></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="ajVariante">Producto</label>
+                                <select id="ajVariante"><option value="">Elige primero la ubicación</option></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="ajCantidad">Cantidad real (pares)</label>
+                                <input type="text" id="ajCantidad" inputmode="numeric" autocomplete="off" placeholder="Ej. 10">
+                            </div>
+                            <div class="form-group">
+                                <label for="ajMotivo">Motivo</label>
+                                <input type="text" id="ajMotivo" maxlength="255" placeholder="Ej. Se digitó 100 en vez de 10">
+                            </div>
+                            <button type="submit" id="ajBtn">Guardar corrección</button>
+                            <p id="mensajeAjuste" class="mensaje" role="status"></p>
+                        </form>
+                        <div class="tabla-scroll">
+                            <table class="tabla" id="tablaAjustes">
+                                <thead><tr><th>Fecha</th><th>Producto</th><th>Ubicación</th><th>Antes</th><th>Ahora</th><th>Motivo</th><th>Quién</th></tr></thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </section>
+
                     <section class="panel mis-bodegas">
                         <div class="panel-encabezado">
                             <h2>Últimos ingresos</h2>
@@ -215,6 +247,7 @@
     <script src="js/menu-rol.js"></script>
     <script src="js/dashboard.js"></script>
     <script src="js/inventario.js"></script>
+    <script src="js/ajustes.js"></script>
 
 </body>
 

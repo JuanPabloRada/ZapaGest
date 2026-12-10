@@ -9,7 +9,7 @@
     }
 
     // MOCK: pasa a true cuando exista GET /api/ventas/cierre
-    const USAR_API_CIERRE = false;
+    const USAR_API_CIERRE = true;
 
     // ===== ELEMENTOS DEL HTML =====
     const porId = id => document.getElementById(id);
@@ -40,7 +40,11 @@
     // La pantalla hace una llamada por ubicación más una general. Sin vendedor, sin cliente, sin costos.
     // El backend debe limitar a la ubicación del usuario si no es Dueño.
     const apiUbicaciones = () => USAR_API_CIERRE ? apiFetch("/ubicaciones") : Promise.resolve(MOCK.ubicaciones);
-    const apiCierre = p => USAR_API_CIERRE ? apiFetch(`/ventas/cierre?${new URLSearchParams(p)}`) : Promise.resolve(MOCK.cierre(p));
+    // El backend responde { ventas, pares, total, devuelto, neto, ubicaciones:[...] }: se adapta a lo que dibuja esta pantalla
+    const apiCierre = p => USAR_API_CIERRE
+        ? apiFetch(`/ventas/cierre?${new URLSearchParams(p)}`).then(c => ({ cantidadVentas: c.ventas, pares: c.pares,
+            total: c.total, devuelto: c.devuelto, neto: c.neto, porMetodo: c.porMetodo }))
+        : Promise.resolve(MOCK.cierre(p));
 
     // ===== UTILIDADES =====
     const dinero = n => "$" + miles(n);
@@ -86,6 +90,11 @@
         const sumaVentas = filas.reduce((s, f) => s + f.datos.cantidadVentas, 0);
         nota.hidden = sumaVentas === general.cantidadVentas;
         nota.textContent = "Una venta con pares de varias ubicaciones aparece en cada una; en el total del día se cuenta una sola vez.";
+        // Devoluciones del día (dinero que salió de caja) y neto
+        if (Number(general.devuelto) > 0) {
+            tbody.insertAdjacentHTML("beforeend", `<tr><td>Devoluciones</td><td></td><td></td><td class="num">- ${dinero(general.devuelto)}</td></tr>
+                <tr class="fila-total"><td>Neto en caja</td><td></td><td></td><td class="num">${dinero(general.neto)}</td></tr>`);
+        }
     }
 
     function limpiar() {

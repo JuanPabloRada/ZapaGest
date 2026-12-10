@@ -4,7 +4,7 @@ const tienePermiso = requerirRol("DUENO", "ADMIN");
 if (!tienePermiso) document.querySelector(".dashboard").hidden = true;
 
 // ===== CONFIGURACIÓN =====
-const MAX_PARES = 10000; // decisión del Product Owner: máximo por ingreso (evita un cero de más)
+const MAX_PARES = 100000; // decisión del Product Owner (Sprint 3): máximo por ingreso (evita un cero de más)
 
 // El listado de últimos ingresos depende de que Juan Pablo confirme su GET (ruta y campos).
 // Mientras tanto la tabla se oculta; cuando exista, pasa a true.
@@ -153,14 +153,14 @@ form.addEventListener("submit", async event => {
 
     const bodega = bodegas.find(b => String(b.id) === selBodega.value);
     const modelo = modeloElegido();
-    const cantidad = Number(inputCantidad.value);
+    const cantidad = parsearCantidad(inputCantidad.value);
 
     if (!bodega) return mostrarMensaje("Elige la bodega donde entra la mercancía.", "error");
     if (!modelo) return mostrarMensaje("Elige la referencia.", "error");
     if (!selColor.value) return mostrarMensaje("Elige el color.", "error");
     if (!selTalla.value) return mostrarMensaje("Elige la talla.", "error");
     if (!selCalidad.value) return mostrarMensaje("Elige la calidad.", "error");
-    if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > MAX_PARES) {
+    if (cantidad === null || cantidad < 1 || cantidad > MAX_PARES) {
         inputCantidad.focus();
         return mostrarMensaje(`La cantidad debe ser un número entero entre 1 y ${MAX_PARES.toLocaleString("es-CO")} pares.`, "error");
     }
@@ -179,7 +179,7 @@ form.addEventListener("submit", async event => {
     try {
         const respuesta = await registrarIngreso(datos);
         mostrarMensaje(
-            `Se registraron ${cantidad} pares de ${descripcion} en ${bodega.nombre}. ` +
+            `Se registraron ${cantidad.toLocaleString("es-CO")} pares de ${descripcion} en ${bodega.nombre}. ` +
             `Ahora hay ${respuesta.stockEnUbicacion} en esa bodega.`, "ok");
 
         // Se conservan la bodega y la referencia: quien recibe cajas repite el ingreso

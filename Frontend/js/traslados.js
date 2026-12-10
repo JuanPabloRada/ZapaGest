@@ -147,7 +147,6 @@ selVariante.addEventListener("change", () => {
     disponibleHint.hidden = !v;
     if (v) {
         disponibleHint.textContent = `Disponible en ${nombreUbicacion(selOrigen.value)}: ${v.cantidad} pares`;
-        inputCantidad.max = v.cantidad;
     }
 });
 
@@ -156,13 +155,13 @@ form.addEventListener("submit", async event => {
     if (!puede("solicitar")) return mostrarMensaje("Tu rol no puede solicitar traslados.", "error");
 
     const variante = varianteElegida();
-    const cantidad = Number(inputCantidad.value);
+    const cantidad = parsearCantidad(inputCantidad.value);
 
     if (!selOrigen.value) return mostrarMensaje("Elige el origen.", "error");
     if (!selDestino.value) return mostrarMensaje("Elige el destino.", "error");
     if (selOrigen.value === selDestino.value) return mostrarMensaje("El origen y el destino deben ser distintos.", "error");
     if (!variante) return mostrarMensaje("Elige la variante que vas a trasladar.", "error");
-    if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > variante.cantidad) {
+    if (cantidad === null || cantidad < 1 || cantidad > variante.cantidad) {
         inputCantidad.focus();
         return mostrarMensaje(`La cantidad debe ser un entero entre 1 y ${variante.cantidad} (lo que hay en el origen).`, "error");
     }

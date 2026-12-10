@@ -82,6 +82,8 @@ class VentaApiTest {
     private UsuarioRepository usuarioRepository;
     @MockitoBean
     private VentaService ventaService;
+    @MockitoBean
+    private com.zapgest.backend.services.PosventaService posventaService;
 
     private MockMvc mvc;
 
@@ -91,7 +93,7 @@ class VentaApiTest {
     private static VentaResponse respuesta() {
         return new VentaResponse(77L, Instant.parse("2026-12-06T15:00:00Z"), new BigDecimal("500000.00"), 2,
                 List.of(new LineaVentaResponse(10L, "Nike", "Air Force 1", "001", "Blanco", "37", "AAA", 1L,
-                        "Apartamento", 2, new BigDecimal("250000.00"), new BigDecimal("500000.00"))));
+                        "Apartamento", 2, new BigDecimal("250000.00"), new BigDecimal("500000.00"), 1L)));
     }
 
     @BeforeEach

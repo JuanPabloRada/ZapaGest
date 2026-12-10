@@ -15,5 +15,6 @@ public record LineaVentaResponse(
         String ubicacion,
         int cantidad,
         BigDecimal precioUnitario,
-        BigDecimal subtotal) {
+        BigDecimal subtotal,
+        Long lineaId) {        // para devoluciones y garantias
 }

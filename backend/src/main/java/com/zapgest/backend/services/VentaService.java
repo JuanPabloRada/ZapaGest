@@ -66,6 +66,13 @@ public class VentaService {
     private final InventarioService inventarioService;
     private final MovimientoService movimientoService;
     private final InventarioRepository inventarioRepository;
+    private com.zapgest.backend.repositories.PosventaRepository posventaRepository;
+
+    // Para restar las devoluciones del dia en el cierre de caja
+    @org.springframework.beans.factory.annotation.Autowired
+    void setPosventaRepository(com.zapgest.backend.repositories.PosventaRepository posventaRepository) {
+        this.posventaRepository = posventaRepository;
+    }
 
     public VentaService(VentaRepository ventaRepository, VarianteRepository varianteRepository,
             UbicacionRepository ubicacionRepository, UsuarioRepository usuarioRepository,
@@ -192,7 +199,9 @@ public class VentaService {
         BigDecimal total = filas.stream().map(f -> f.total() == null ? BigDecimal.ZERO : f.total())
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         long ventas = ventaRepository.ventasDistintas(NEGOCIO_ID, inicio, fin, ubicacionId);
-        return new CierreCajaResponse(dia, filas, ventas, pares, total);
+        BigDecimal devuelto = posventaRepository == null ? BigDecimal.ZERO
+                : posventaRepository.devueltoEntre(NEGOCIO_ID, inicio, fin, ubicacionId);
+        return new CierreCajaResponse(dia, filas, ventas, pares, total, devuelto, total.subtract(devuelto));
     }
 
     // ---------- ayudas ----------
@@ -283,7 +292,8 @@ public class VentaService {
                     l.getUbicacion().getNombre(),
                     l.getCantidad(),
                     l.getPrecioUnitario(),
-                    l.getSubtotal());
+                    l.getSubtotal(),
+                    l.getId());
         }).toList();
         int pares = venta.getLineas().stream().mapToInt(VentaLinea::getCantidad).sum();
         return new VentaResponse(venta.getId(), venta.getFecha(), venta.getTotal(), pares, lineas);

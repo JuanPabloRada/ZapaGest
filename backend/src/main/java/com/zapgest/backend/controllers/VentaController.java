@@ -31,7 +31,10 @@ public class VentaController {
 
     private final VentaService service;
 
-    public VentaController(VentaService service) {
+    private final com.zapgest.backend.services.PosventaService posventaService;
+
+    public VentaController(VentaService service, com.zapgest.backend.services.PosventaService posventaService) {
+        this.posventaService = posventaService;
         this.service = service;
     }
 
@@ -65,6 +68,19 @@ public class VentaController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
             @RequestParam(required = false) Long ubicacionId) {
         return service.cierre(fecha, ubicacionId);
+    }
+
+    // Devoluciones y garantias de una venta (solo Dueno y Administrador)
+    @org.springframework.web.bind.annotation.PostMapping("/{id}/posventa")
+    public ResponseEntity<com.zapgest.backend.dto.venta.PosventaResponse> posventa(@PathVariable Long id,
+            @RequestBody com.zapgest.backend.dto.venta.PosventaRequest datos, Principal principal) {
+        return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED)
+                .body(posventaService.registrar(id, datos, principal.getName()));
+    }
+
+    @GetMapping("/{id}/posventa")
+    public List<com.zapgest.backend.dto.venta.PosventaResponse> posventaDeLaVenta(@PathVariable Long id) {
+        return posventaService.deLaVenta(id);
     }
 
     @GetMapping("/{id}")

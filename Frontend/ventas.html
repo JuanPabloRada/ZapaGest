@@ -184,6 +184,110 @@
                     <p id="mensaje" class="mensaje" role="status"></p>
                 </section>
 
+                <!-- Solo Dueño y Administrador (js/historial.js lo muestra según el rol) -->
+                <section class="panel" id="panelCierre" hidden>
+                    <h2>Cierre de caja</h2>
+                    <div class="fila-venta">
+                        <div class="form-group">
+                            <label for="cierreFecha">Día</label>
+                            <input type="date" id="cierreFecha">
+                        </div>
+                        <div class="form-group">
+                            <label for="cierreUbicacion">Ubicación</label>
+                            <select id="cierreUbicacion"><option value="">Todas</option></select>
+                        </div>
+                    </div>
+                    <button type="button" id="cierreBtn">Ver cierre</button>
+                    <div class="tabla-scroll">
+                        <table class="tabla" id="tablaCierre">
+                            <thead><tr><th>Ubicación</th><th>Ventas</th><th>Pares</th><th>Total</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <p id="cierreResumen" class="precio-hint"></p>
+                    <p id="mensajeCierre" class="mensaje" role="status"></p>
+                </section>
+
+                <section class="panel" id="panelHistorial" hidden>
+                    <h2>Historial de ventas</h2>
+                    <div class="fila-venta">
+                        <div class="form-group">
+                            <label for="histDesde">Desde</label>
+                            <input type="date" id="histDesde">
+                        </div>
+                        <div class="form-group">
+                            <label for="histHasta">Hasta</label>
+                            <input type="date" id="histHasta">
+                        </div>
+                        <div class="form-group">
+                            <label for="histUbicacion">Ubicación</label>
+                            <select id="histUbicacion"><option value="">Todas</option></select>
+                        </div>
+                    </div>
+                    <button type="button" id="histBtn">Buscar</button>
+                    <div class="tabla-scroll">
+                        <table class="tabla" id="tablaHistorial">
+                            <thead><tr><th>#</th><th>Fecha</th><th>Pares</th><th>Total</th><th></th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <p id="histVacio" class="vacio" hidden>No hay ventas con esos filtros.</p>
+                    <div class="resumen-venta">
+                        <button type="button" id="histAnterior" disabled>Anterior</button>
+                        <span id="histPagina"></span>
+                        <button type="button" id="histSiguiente" disabled>Siguiente</button>
+                    </div>
+                    <p id="mensajeHist" class="mensaje" role="status"></p>
+                </section>
+
+                <section class="panel" id="panelDetalle" hidden>
+                    <h2 id="detalleTitulo">Venta</h2>
+                    <div class="tabla-scroll">
+                        <table class="tabla" id="tablaDetalle">
+                            <thead><tr><th>Producto</th><th>Salió de</th><th>Cant.</th><th>Precio</th><th>Subtotal</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+
+                    <h3>Devolución o garantía</h3>
+                    <form id="posventaForm" novalidate>
+                        <div class="fila-venta">
+                            <div class="form-group">
+                                <label for="pvLinea">Producto</label>
+                                <select id="pvLinea"></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="pvTipo">Tipo</label>
+                                <select id="pvTipo">
+                                    <option value="DEVOLUCION">Devolución (vuelve al stock y se devuelve el dinero)</option>
+                                    <option value="GARANTIA">Garantía (se entrega un par igual)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="pvCantidad">Cantidad</label>
+                                <input type="text" id="pvCantidad" inputmode="numeric" placeholder="Ej. 1">
+                            </div>
+                            <div class="form-group">
+                                <label for="pvUbicacion">Ubicación</label>
+                                <select id="pvUbicacion"></select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="pvMotivo">Motivo</label>
+                            <input type="text" id="pvMotivo" maxlength="255" placeholder="Ej. No le quedó la talla">
+                        </div>
+                        <button type="submit" id="pvBtn">Registrar</button>
+                        <p id="mensajePv" class="mensaje" role="status"></p>
+                    </form>
+
+                    <div class="tabla-scroll">
+                        <table class="tabla" id="tablaPosventa">
+                            <thead><tr><th>Tipo</th><th>Producto</th><th>Cant.</th><th>Ubicación</th><th>Devuelto</th><th>Motivo</th><th>Quién</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </section>
+
             </section>
 
         </main>
@@ -195,6 +299,7 @@
     <script src="js/formato.js"></script>
     <script src="js/mockVentas.js"></script> <!-- MOCK: borrar cuando exista la API de ventas -->
     <script src="js/ventas.js"></script>
+    <script src="js/historial.js"></script>
 
 </body>
 

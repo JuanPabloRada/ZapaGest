@@ -72,10 +72,11 @@ function textoDisponibilidad(v) {
     return `<strong>Sí hay ${v.total} ${v.total === 1 ? "par" : "pares"}</strong><br><small>${donde}</small>`;
 }
 
+// Se muestra primero el NOMBRE (marca + modelo) y después la referencia, cada uno en su columna.
 function dibujarResultados(lista) {
     tbody.innerHTML = [...lista].sort((a, b) => (b.total > 0) - (a.total > 0)).slice(0, MAX_FILAS).map(v => `<tr class="${v.total <= 0 ? "agotado" : ""}">
+        <td><strong>${escapar([v.marca, v.modelo].filter(Boolean).join(" "))}</strong></td>
         <td>${escapar(v.referencia)}</td>
-        <td>${escapar(v.modelo)}</td>
         <td>${escapar(v.color)}</td>
         <td>${escapar(v.talla)}</td>
         <td>${escapar(v.calidad)}</td>
@@ -92,6 +93,7 @@ async function buscar() {
         calidad: filtroCalidad.value,
         ubicacion: filtroUbicacion.value,
     };
+    const nombreUbicacion = filtros.ubicacion ? filtroUbicacion.selectedOptions[0]?.text : "";
 
     const hayCriterio = Boolean(filtros.q || filtros.color || filtros.talla || filtros.calidad || filtros.ubicacion);
 
@@ -101,13 +103,17 @@ async function buscar() {
     mensaje.textContent = "";
 
     try {
-        const lista = await buscarVariantes(filtros);
+        let lista = await buscarVariantes(filtros);
         if (mia !== numeroBusqueda) return; // llegó una respuesta más nueva
+        // Con una ubicación elegida solo se muestra lo que tiene pares ahí (así funciona aunque el backend no filtre)
+        if (nombreUbicacion) {
+            lista = lista.filter(v => v.ubicaciones.some(u => u.ubicacion === nombreUbicacion && u.cantidad > 0));
+        }
         dibujarResultados(lista);
         const ms = Math.round(performance.now() - inicio);
         if (lista.length === 0) {
             estado.textContent = hayCriterio
-                ? `Sin resultados (${ms} ms). Revisa la referencia o quita algún filtro.`
+                ? `Sin resultados (${ms} ms). Revisa el nombre o quita algún filtro.`
                 : "Aún no hay mercancía registrada. Se carga en Inventario.";
         } else {
             estado.textContent = `${lista.length} resultado${lista.length === 1 ? "" : "s"} en ${ms} ms` +
@@ -137,8 +143,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     llenarFiltro(filtroColor, [], "Todos los colores");
     llenarFiltro(filtroTalla, [], "Todas las tallas");
     llenarFiltro(filtroCalidad, [], "Todas las calidades");
+    llenarFiltro(filtroUbicacion, [], "Todas las ubicaciones");
 
-    // Permite llegar con la búsqueda lista: buscador.html?q=AF1-001
+    // Permite llegar con la búsqueda lista: buscador.html?q=Nike
     const busquedaInicial = new URLSearchParams(location.search).get("q");
     if (busquedaInicial) inputBusqueda.value = busquedaInicial;
 
@@ -151,6 +158,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     const [colores, tallas, calidades, ubicaciones] = await Promise.allSettled([
         apiFetch("/colores"), apiFetch("/tallas"), apiFetch("/calidades"), apiFetch("/ubicaciones"),
     ]);
+    // Las ubicaciones se cargan aparte: es un filtro nuevo y no debe afectar a los demás
+    apiFetch("/ubicaciones")
+        .then(lista => llenarFiltro(filtroUbicacion, aOpciones(lista.filter(u => u.activa !== false)), "Todas las ubicaciones"))
+        .catch(() => { /* sin la lista, el filtro queda en "Todas las ubicaciones" */ });
     if (colores.status === "fulfilled") llenarFiltro(filtroColor, aOpciones(colores.value), "Todos los colores");
     if (tallas.status === "fulfilled") llenarFiltro(filtroTalla, aOpciones(tallas.value), "Todas las tallas");
     if (calidades.status === "fulfilled") llenarFiltro(filtroCalidad, aOpciones(calidades.value), "Todas las calidades");

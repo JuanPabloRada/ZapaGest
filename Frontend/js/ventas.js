@@ -28,6 +28,7 @@
     const totalVenta = document.getElementById("totalVenta");
     const botonVenta = document.getElementById("ventaBtn");
     const mensaje = document.getElementById("mensaje");
+    const selMetodoPago = document.getElementById("metodoPago");
 
     let disponibles = [];  // variantes con stock: se cargan del backend
     let lineas = [];       // { varianteId, ubicacionId, cantidad, precio (texto del campo) }
@@ -137,6 +138,7 @@
         escribir(mensajeLinea, "");
     });
     selUbicacion.addEventListener("change", actualizarHint);
+    selMetodoPago.addEventListener("change", () => escribir(mensaje, ""));  
 
     formLinea.addEventListener("submit", evento => {
         evento.preventDefault();
@@ -217,6 +219,10 @@
         totalPares.textContent = `${pares} ${pares === 1 ? "par" : "pares"}`;
         totalVenta.textContent = dinero(total);
         botonVenta.disabled = lineas.length === 0;
+        if (!selMetodoPago.value) {
+    selMetodoPago.focus();
+    return escribir(mensaje, "Elige el método de pago.", "error");
+}
         return { total, pares };
     }
 
@@ -258,6 +264,7 @@
         if (!confirm(`Vas a registrar una venta de ${miles(pares)} ${pares === 1 ? "par" : "pares"} por ${dinero(total)}. ¿Confirmas?`)) return;
 
         const datos = {
+            metodoPago: selMetodoPago.value,
             lineas: lineas.map(l => ({
                 varianteId: l.varianteId,
                 ubicacionId: l.ubicacionId,
@@ -270,6 +277,7 @@
         try {
             const venta = await enviarVenta(datos);
             lineas = [];
+            selMetodoPago.value = "";
             escribir(mensaje, `Venta #${venta.id} registrada: ${miles(pares)} ${pares === 1 ? "par" : "pares"} por ${dinero(venta.total ?? total)}.`, "ok");
             await cargarDisponibles();
         } catch (error) {

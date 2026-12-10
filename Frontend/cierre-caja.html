@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZapaGest - Cierre de caja</title>
+    <link rel="icon" href="img/logo software.png" type="image/png">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/bodegas.css">
+    <link rel="stylesheet" href="css/cierre-caja.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+
+<body>
+
+    <div class="app">
+
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <img src="img/logo principal.png" alt="ZapaGest">
+            </div>
+
+            <nav class="menu">
+
+                <a href="dashboard.html" class="menu-item">
+                    <i class="fa-solid fa-house"></i>
+                    <span>Inicio</span>
+                </a>
+
+                <a href="bodegas.html" class="menu-item">
+                    <i class="fa-solid fa-shop"></i>
+                    <span>Ubicaciones</span>
+                </a>
+
+                <a href="calidades.html" class="menu-item">
+                    <i class="fa-solid fa-pen"></i>
+                    <span>Calidades</span>
+                </a>
+
+                <a href="catalogo.html" class="menu-item">
+                    <i class="fa-solid fa-folder-open"></i>
+                    <span>Catálogo</span>
+                </a>
+
+                <a href="modelos.html" class="menu-item">
+                    <i class="fa-solid fa-shoe-prints"></i>
+                    <span>Modelos</span>
+                </a>
+
+                <a href="inventario.html" class="menu-item">
+                    <i class="fa-solid fa-boxes-stacked"></i>
+                    <span>Inventario</span>
+                </a>
+
+                <a href="buscador.html" class="menu-item">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <span>Buscar</span>
+                </a>
+
+                <a href="usuarios.html" class="menu-item">
+                    <i class="fa-solid fa-users"></i>
+                    <span>Usuarios</span>
+                </a>
+
+                <a href="traslados.html" class="menu-item">
+                    <i class="fa-solid fa-truck-fast"></i>
+                    <span>Traslados</span>
+                </a>
+
+                <a href="ventas.html" class="menu-item">
+                    <i class="fa-solid fa-cash-register"></i>
+                    <span>Ventas</span>
+                </a>
+
+                <a href="historial-ventas.html" class="menu-item">
+                    <i class="fa-solid fa-receipt"></i>
+                    <span>Historial de ventas</span>
+                </a>
+
+                <a href="cierre-caja.html" class="menu-item active">
+                    <i class="fa-solid fa-calculator"></i>
+                    <span>Cierre de caja</span>
+                </a>
+
+            </nav>
+        </aside>
+
+        <main class="contenido">
+
+            <header class="topbar">
+                <div class="topbar-izq">
+                    <button type="button" id="menuToggle" class="menu-toggle" aria-label="Mostrar u ocultar menú"
+                        aria-expanded="true">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <img src="img/logo principal 2.png" class="topbar-logo" alt="ZapaGest">
+                </div>
+
+                <div class="usuario-menu">
+                    <button class="usuario" id="usuarioBtn" aria-expanded="false">
+                        <i class="fa-solid fa-circle-user avatar"></i>
+                        <div class="usuario-info">
+                            <strong></strong>
+                            <small class="rol"></small>
+                        </div>
+                        <i class="fa-solid fa-chevron-down flecha"></i>
+                    </button>
+
+                    <div class="dropdown" id="usuarioDropdown">
+                        <div class="dropdown-perfil">
+                            <i class="fa-solid fa-circle-user"></i>
+                            <div>
+                                <strong></strong>
+                                <small class="rol"></small>
+                            </div>
+                        </div>
+                        <hr>
+                        <button id="logoutButton" class="dropdown-item logout">
+                            <i class="fa-solid fa-right-from-bracket"></i> Cerrar sesión
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <section class="dashboard">
+
+                <h1>Cierre de caja</h1>
+                <p class="descripcion">
+                    Elige el día y revisa lo vendido según el sistema. Después puedes imprimirlo.
+                </p>
+
+                <section class="panel cierre">
+
+                    <div class="acciones-cierre">
+                        <button type="button" id="anteriorBtn" aria-label="Día anterior"><i class="fa-solid fa-chevron-left"></i></button>
+                        <input type="date" id="fecha" aria-label="Día del cierre">
+                        <button type="button" id="siguienteBtn" aria-label="Día siguiente"><i class="fa-solid fa-chevron-right"></i></button>
+                        <button type="button" id="hoyBtn">Hoy</button>
+                    </div>
+                    <p id="mensaje" class="mensaje" role="status"></p>
+
+                    <h2 id="tituloCierre">Cierre de caja · —</h2>
+                    <p class="cierre-ayuda">Lo vendido sale de las ventas registradas en el sistema ese día.</p>
+
+                    <div class="tabla-scroll">
+                        <table class="tabla" id="tablaCierre">
+                            <thead>
+                                <tr>
+                                    <th>Ubicación</th>
+                                    <th class="num">Ventas</th>
+                                    <th class="num">Pares</th>
+                                    <th class="num">Vendido</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <p id="notaCierre" class="nota-cierre" hidden></p>
+
+                    <div id="bloqueMetodos">
+                        <h3 class="cierre-subtitulo">Por método de pago</h3>
+                        <div class="tabla-scroll">
+                            <table class="tabla" id="tablaMetodos">
+                                <thead>
+                                    <tr>
+                                        <th>Método</th>
+                                        <th class="num">Ventas</th>
+                                        <th class="num">Vendido</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <p id="vacio" class="vacio" hidden>No hay ubicaciones activas.</p>
+
+                    <div class="cierre-pie">
+                        <div>
+                            <p id="responsable" class="cierre-responsable"></p>
+                            <p id="fechaImpresion" class="solo-impresion"></p>
+                        </div>
+                        <button type="button" id="imprimirBtn"><i class="fa-solid fa-print"></i> Imprimir cierre</button>
+                    </div>
+
+                </section>
+
+            </section>
+
+        </main>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/formato.js"></script>
+    <script src="js/menu-rol.js"></script>
+    <script src="js/dashboard.js"></script>
+    <script src="js/cierre-caja.js"></script>
+
+</body>
+
+</html>

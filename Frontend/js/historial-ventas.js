@@ -10,7 +10,7 @@
     }
 
     // MOCK: pasa a true cuando existan los endpoints de abajo
-    const USAR_API_HISTORIAL = false;
+    const USAR_API_HISTORIAL = true;
     const TAMANO_PAGINA = 20;
 
     // ===== ELEMENTOS DEL HTML =====
@@ -42,7 +42,9 @@
     //                                              ubicacion, cantidad, precioUnitario }] }
     // Todo sin vendedor, sin cliente y sin costos. El backend debe limitar a la ubicación del usuario si no es Dueño.
     const apiUbicaciones = () => USAR_API_HISTORIAL ? apiFetch("/ubicaciones") : Promise.resolve(MOCK.ubicaciones);
-    const apiVentas = p => USAR_API_HISTORIAL ? apiFetch(`/ventas?${new URLSearchParams(p)}`) : Promise.resolve(MOCK.listar(p));
+    const apiVentas = p => USAR_API_HISTORIAL
+        ? apiFetch(`/ventas?${new URLSearchParams(p)}`).then(l => l.map(v => ({ ...v, ubicaciones: [...new Set((v.lineas ?? []).map(x => x.ubicacion))] })))
+        : Promise.resolve(MOCK.listar(p));
     const apiVenta = id => USAR_API_HISTORIAL ? apiFetch(`/ventas/${id}`) : Promise.resolve(MOCK.detalle(id));
 
     // ===== UTILIDADES =====
@@ -85,7 +87,7 @@
                     <span class="movimiento-icono"><i class="fa-solid fa-receipt"></i></span>
                     <span class="movimiento-info">
                         <strong>Venta #${escapar(String(v.id))}</strong>
-                        <small>${escapar(hora(v.fecha))} · ${escapar(miles(v.pares))} ${v.pares === 1 ? "par" : "pares"} · ${escapar(metodo(v.metodoPago))}${donde ? " · " + escapar(donde) : ""}</small>
+                        <small>${escapar(hora(v.fecha))} · ${escapar(miles(v.pares))} ${v.pares === 1 ? "par" : "pares"} · ${v.metodoPago ? escapar(metodo(v.metodoPago)) : ""}${donde ? (v.metodoPago ? " · " : "") + escapar(donde) : ""}</small>
                     </span>
                     <strong class="movimiento-total">${dinero(v.total)}</strong>
                 </button>
@@ -111,7 +113,8 @@
         return `<table>
             <thead><tr><th>Producto</th><th>Sale de</th><th>Cant.</th><th>Precio</th><th>Subtotal</th></tr></thead>
             <tbody>${filas}</tbody></table>
-            <p class="total-detalle"><strong>Total ${dinero(d.total)}</strong> · ${escapar(miles(d.pares))} ${d.pares === 1 ? "par" : "pares"} · Pago: ${escapar(metodo(d.metodoPago))}</p>`;
+            <p class="total-detalle"><strong>Total ${dinero(d.total)}</strong> · ${escapar(miles(d.pares))} ${d.pares === 1 ? "par" : "pares"} ${d.metodoPago ? "· Pago: " + escapar(metodo(d.metodoPago)) : ""}</p>
+            <div class="posventa"></div>`;
     }
 
     lista.addEventListener("click", async evento => {
@@ -129,6 +132,7 @@
             const id = fila.dataset.id;
             if (!detalles.has(id)) detalles.set(id, await apiVenta(id));
             caja.innerHTML = detalleHtml(detalles.get(id));
+            if (USAR_API_HISTORIAL && window.montarPosventa) montarPosventa(caja.querySelector(".posventa"), detalles.get(id), ubicaciones);
             caja.dataset.listo = "1";
         } catch (error) {
             caja.textContent = textoError(error);

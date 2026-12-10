@@ -168,3 +168,8 @@
         grid-template-columns: 1fr;
     }
 }
+/* Devoluciones y garantías dentro del detalle */
+.posventa { margin-top: 1rem; border-top: 1px solid #e5e7eb; padding-top: .75rem; }
+.form-posventa { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0; }
+.form-posventa select, .form-posventa input { flex: 1 1 160px; min-width: 0; padding: .45rem; }
+.form-posventa .mensaje { flex-basis: 100%; margin: 0; }

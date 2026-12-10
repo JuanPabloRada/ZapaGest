@@ -11,7 +11,9 @@ import com.zapgest.backend.dto.traslado.TrasladoRequest;
 import com.zapgest.backend.dto.traslado.TrasladoResponse;
 import com.zapgest.backend.exceptions.EstadoNoPermitidoException;
 import com.zapgest.backend.exceptions.RecursoNoEncontradoException;
+import com.zapgest.backend.exceptions.SinPermisoException;
 import com.zapgest.backend.models.EstadoTraslado;
+import com.zapgest.backend.models.Rol;
 import com.zapgest.backend.models.Traslado;
 import com.zapgest.backend.models.Ubicacion;
 import com.zapgest.backend.models.Usuario;
@@ -88,6 +90,8 @@ public class TrasladoService {
 
         Ubicacion origen = ubicacionActiva(datos.origenId(), "origen");
         Ubicacion destino = ubicacionActiva(datos.destinoId(), "destino");
+        Usuario usuario = usuario(usernameActual);
+        verificarUbicacion(usuario, "solicitar", origen.getId(), destino.getId());
 
         Variante variante = varianteRepository.findById(datos.varianteId())
                 .filter(v -> NEGOCIO_ID.equals(v.getNegocioId()))
@@ -106,7 +110,7 @@ public class TrasladoService {
         traslado.setVariante(variante);
         traslado.setCantidad(datos.cantidad());
         traslado.setEstado(EstadoTraslado.SOLICITADO);
-        traslado.setSolicitadoPor(usuario(usernameActual));
+        traslado.setSolicitadoPor(usuario);
         traslado.setSolicitadoEn(Instant.now());
         return aRespuesta(trasladoRepository.save(traslado));
     }
@@ -114,13 +118,14 @@ public class TrasladoService {
     @Transactional
     public TrasladoResponse despachar(Long id, String usernameActual) {
         Traslado traslado = paraCambiar(id);
+        Usuario usuario = usuario(usernameActual);
+        verificarUbicacion(usuario, "despachar", traslado.getOrigen().getId(), traslado.getDestino().getId());
         if (traslado.getEstado() != EstadoTraslado.SOLICITADO) {
             throw new EstadoNoPermitidoException("Solo se puede despachar un traslado Solicitado.");
         }
         if (!Boolean.TRUE.equals(traslado.getOrigen().getActiva())) {
             throw new IllegalArgumentException("La ubicación de origen está inactiva.");
         }
-        Usuario usuario = usuario(usernameActual);
 
         // Sale del origen (si ya no alcanza, falla y no cambia nada) y queda en transito
         inventarioService.restarStock(traslado.getVariante().getId(), traslado.getOrigen().getId(),
@@ -137,10 +142,11 @@ public class TrasladoService {
     @Transactional
     public TrasladoResponse recibir(Long id, String usernameActual) {
         Traslado traslado = paraCambiar(id);
+        Usuario usuario = usuario(usernameActual);
+        verificarUbicacion(usuario, "recibir", traslado.getOrigen().getId(), traslado.getDestino().getId());
         if (traslado.getEstado() != EstadoTraslado.EN_MOVIMIENTO) {
             throw new EstadoNoPermitidoException("Solo se puede recibir un traslado En movimiento.");
         }
-        Usuario usuario = usuario(usernameActual);
 
         // Entra al destino (sumarStock revisa que el destino siga activo)
         inventarioService.sumarStock(traslado.getVariante().getId(), traslado.getDestino().getId(),
@@ -157,11 +163,13 @@ public class TrasladoService {
     @Transactional
     public TrasladoResponse cancelar(Long id, String usernameActual) {
         Traslado traslado = paraCambiar(id);
+        Usuario usuario = usuario(usernameActual);
+        verificarUbicacion(usuario, "cancelar", traslado.getOrigen().getId(), traslado.getDestino().getId());
         if (traslado.getEstado() != EstadoTraslado.SOLICITADO) {
             throw new EstadoNoPermitidoException("Solo se puede cancelar un traslado Solicitado.");
         }
         traslado.setEstado(EstadoTraslado.CANCELADO);
-        traslado.setCanceladoPor(usuario(usernameActual));
+        traslado.setCanceladoPor(usuario);
         traslado.setCanceladoEn(Instant.now());
         return aRespuesta(trasladoRepository.save(traslado));
     }
@@ -178,10 +186,11 @@ public class TrasladoService {
             throw new IllegalArgumentException("El motivo no puede superar " + MAX_MOTIVO + " caracteres.");
         }
         Traslado traslado = paraCambiar(id);
+        Usuario usuario = usuario(usernameActual);
+        verificarUbicacion(usuario, "rechazar", traslado.getOrigen().getId(), traslado.getDestino().getId());
         if (traslado.getEstado() != EstadoTraslado.EN_MOVIMIENTO) {
             throw new EstadoNoPermitidoException("Solo se puede rechazar un traslado En movimiento.");
         }
-        Usuario usuario = usuario(usernameActual);
 
         // Vuelve al origen (la ubicacion no se pudo desactivar mientras el traslado estaba pendiente)
         inventarioService.sumarStock(traslado.getVariante().getId(), traslado.getOrigen().getId(),
@@ -197,6 +206,35 @@ public class TrasladoService {
     }
 
     // ---------- ayudas ----------
+
+    // Sprint 3 (decision del equipo): cada Administrador opera solo los traslados de SU ubicacion.
+    //   solicitar / cancelar -> su ubicacion es el origen o el destino
+    //   despachar            -> su ubicacion es el origen (de ahi salen los pares)
+    //   recibir / rechazar   -> su ubicacion es el destino (ahi llegan)
+    // El Dueño puede todo. Se revisa en el backend: la pantalla solo esconde botones.
+    static void verificarUbicacion(Usuario usuario, String accion, Long origenId, Long destinoId) {
+        if (usuario.getRol() == Rol.DUENO) {
+            return;
+        }
+        Long mia = usuario.getUbicacionId();
+        if (mia == null) {
+            throw new SinPermisoException("No tienes una ubicación asignada: pídele al Dueño que te asigne una.");
+        }
+        boolean permitido = switch (accion) {
+            case "despachar" -> mia.equals(origenId);
+            case "recibir", "rechazar" -> mia.equals(destinoId);
+            default -> mia.equals(origenId) || mia.equals(destinoId);
+        };
+        if (!permitido) {
+            throw new SinPermisoException(switch (accion) {
+                case "despachar" -> "Solo puedes despachar traslados que salen de tu ubicación.";
+                case "recibir" -> "Solo puedes confirmar la llegada de traslados que llegan a tu ubicación.";
+                case "rechazar" -> "Solo puedes rechazar traslados que llegan a tu ubicación.";
+                case "cancelar" -> "Solo puedes cancelar traslados que salen de tu ubicación o llegan a ella.";
+                default -> "Solo puedes solicitar traslados que salen de tu ubicación o llegan a ella.";
+            });
+        }
+    }
 
     private Traslado paraCambiar(Long id) {
         return trasladoRepository.buscarParaCambiar(id, NEGOCIO_ID)
@@ -237,6 +275,8 @@ public class TrasladoService {
                 t.getRecibidoEn(),
                 t.getCanceladoEn(),
                 t.getRechazadoEn(),
-                t.getMotivoRechazo());
+                t.getMotivoRechazo(),
+                t.getRechazadoPor() == null ? null : t.getRechazadoPor().getNombre(),
+                v.getReferencia().getMarca());
     }
 }

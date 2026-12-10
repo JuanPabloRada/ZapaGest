@@ -38,7 +38,9 @@ import com.zapgest.backend.models.Ubicacion;
 import com.zapgest.backend.models.Usuario;
 import com.zapgest.backend.models.Variante;
 import com.zapgest.backend.models.Venta;
-import com.zapgest.backend.repositories.UbicacionRepository;
+import com.zapgest.backend.repositories.InventarioRepository;
+import com.zapgest.backend.repositories.UbicacionRepository;
+import com.zapgest.backend.exceptions.ConflictoStockException;
 import com.zapgest.backend.repositories.UsuarioRepository;
 import com.zapgest.backend.repositories.VarianteRepository;
 import com.zapgest.backend.repositories.VentaRepository;
@@ -60,6 +62,8 @@ class VentaServiceTest {
     private InventarioService inventarioService;
     @Mock
     private MovimientoService movimientoService;
+    @Mock
+    private InventarioRepository inventarioRepository;
 
     private VentaService service;
     private Ubicacion apartamento;
@@ -71,7 +75,8 @@ class VentaServiceTest {
     @BeforeEach
     void preparar() {
         service = new VentaService(ventaRepository, varianteRepository, ubicacionRepository, usuarioRepository,
-                inventarioService, movimientoService);
+                inventarioService, movimientoService, inventarioRepository);
+        when(inventarioRepository.cantidadEn(anyLong(), anyLong())).thenReturn(Optional.of(1000));
 
         apartamento = ubicacion(1L, "Apartamento");
         local = ubicacion(2L, "Punto de venta");
@@ -208,14 +213,21 @@ class VentaServiceTest {
 
     @Test
     void siUnaLineaNoTieneStockLaVentaEnteraFalla() {
-        when(inventarioService.restarStock(11L, 2L, 5))
-                .thenThrow(new IllegalArgumentException("No hay suficientes pares en el origen: hay 1."));
+        when(inventarioRepository.cantidadEn(11L, 2L)).thenReturn(Optional.of(1));
 
         assertThatThrownBy(() -> service.registrar(venta(linea(10L, 1L, 1, null), linea(11L, 2L, 5, null)), "vend1"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("No hay suficientes pares de Adidas Samba OG · Negro · 40 · Original en Punto de venta: hay 1.");
         verify(ventaRepository, never()).save(any());
         // La primera linea ya se habia descontado: la transaccion (@Transactional) la deshace al fallar
+    }
+
+    @Test
+    void siOtraVentaSeLlevaElUltimoParEs409() {
+        when(inventarioService.restarStock(10L, 1L, 1)).thenThrow(new IllegalArgumentException("no alcanza"));
+        assertThatThrownBy(() -> service.registrar(venta(linea(10L, 1L, 1, null)), "vend1"))
+                .isInstanceOf(ConflictoStockException.class);
+        verify(ventaRepository, never()).save(any());
     }
 
     @Test

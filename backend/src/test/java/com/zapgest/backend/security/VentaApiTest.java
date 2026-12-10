@@ -66,7 +66,7 @@ class VentaApiTest {
     @EnableWebSecurity
     @Import({ SeguridadConfig.class, JwtService.class, JwtAuthenticationFilter.class,
             RestAuthenticationEntryPoint.class, RestAccessDeniedHandler.class, ManejadorErrores.class,
-            CatalogoErrores.class, VentaController.class })
+            CatalogoErrores.class, com.zapgest.backend.exceptions.VentaErrores.class, VentaController.class })
     static class Contexto {
     }
 
@@ -100,6 +100,9 @@ class VentaApiTest {
         mvc = MockMvcBuilders.webAppContextSetup(contexto).addFilters(cadenaSeguridad).build();
         when(ventaService.registrar(any(), anyString())).thenReturn(respuesta());
         when(ventaService.listar()).thenReturn(List.of(respuesta()));
+        when(ventaService.historial(any(), any(), any(), org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt()))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(respuesta())));
+        when(ventaService.disponibles()).thenReturn(List.of());
     }
 
     private String bearer(String username, Rol rol) {
@@ -183,8 +186,29 @@ class VentaApiTest {
                 .andExpect(jsonPath("$.mensaje").exists());
         mvc.perform(post("/api/ventas").header("Authorization", bearer("dueno", Rol.DUENO))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"lineas\":[{\"varianteId\":10,\"ubicacionId\":1,\"cantidad\":\"10.000\"}]}"))
+                .content("{\"lineas\":[{\"varianteId\":10,\"ubicacionId\":1,\"cantidad\":\"10.5\"}]}"))
                 .andExpect(status().isBadRequest());
         verify(ventaService, never()).registrar(any(), anyString());
+    }
+
+    @Test
+    void elVendedorVeDisponiblesPeroNoHistorialNiCierre() throws Exception {
+        String t = bearer("vend", Rol.VENDEDOR);
+        mvc.perform(get("/api/ventas/disponibles").header("Authorization", t)).andExpect(status().isOk());
+        mvc.perform(get("/api/ventas/cierre").header("Authorization", t)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/ventas/5").header("Authorization", t)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/ventas").header("Authorization", bearer("dueno", Rol.DUENO)))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("X-Total-Count", "1"));
+    }
+
+    @Test
+    void ventaQueChocaConOtraDa409() throws Exception {
+        when(ventaService.registrar(any(), anyString()))
+                .thenThrow(new com.zapgest.backend.exceptions.ConflictoStockException("Otra venta se llevó los pares."));
+        mvc.perform(post("/api/ventas").header("Authorization", bearer("vend", Rol.VENDEDOR))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"lineas\":[{\"varianteId\":10,\"ubicacionId\":1,\"cantidad\":1}]}"))
+                .andExpect(status().isConflict());
     }
 }

@@ -81,11 +81,14 @@ public class SeguridadConfig {
                         .requestMatchers(HttpMethod.GET, "/api/inventario/buscar").authenticated()
                         // HU-07: ingresar mercancia es de quien maneja el inventario
                         .requestMatchers(HttpMethod.POST, "/api/inventario/ingresos").hasAnyRole("DUENO", "ADMIN")
+                        // Sprint 3: correccion de inventario (error humano), con motivo y trazabilidad
+                        .requestMatchers("/api/inventario/ajustes/**").hasAnyRole("DUENO", "ADMIN")
                         // Traslados entre ubicaciones (Sprint 3): solicitar, despachar, recibir y cancelar
                         .requestMatchers(HttpMethod.GET, "/api/inventario/existencias").hasAnyRole("DUENO", "ADMIN")
                         .requestMatchers("/api/traslados/**").hasAnyRole("DUENO", "ADMIN")
                         // HU-16 Ventas (Sprint 3): registrar lo hacen los tres roles; la lista, Dueno y Admin
                         .requestMatchers(HttpMethod.POST, "/api/ventas").hasAnyRole("DUENO", "ADMIN", "VENDEDOR")
+                        .requestMatchers(HttpMethod.GET, "/api/ventas/disponibles").hasAnyRole("DUENO", "ADMIN", "VENDEDOR")
                         .requestMatchers(HttpMethod.GET, "/api/ventas/**").hasAnyRole("DUENO", "ADMIN")
                         // Catalogo y opciones para el ingreso (HU-05/HU-07): solo DUENO y ADMIN, porque
                         // trae costo y precio minimo. El vendedor usa /colores, /tallas, /calidades y /inventario/buscar.

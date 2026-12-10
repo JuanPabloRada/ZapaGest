@@ -98,7 +98,7 @@ class TrasladoServiceTest {
         admin.setId(3L);
         admin.setNombre("Juan");
         admin.setUsername("admin1");
-        admin.setRol(Rol.ADMIN);
+        admin.setRol(Rol.DUENO); // el Dueno opera en todas; las reglas por ubicacion se prueban abajo
 
         when(ubicacionRepository.findByIdAndNegocioId(8L, 1L)).thenReturn(Optional.of(bodega));
         when(ubicacionRepository.findByIdAndNegocioId(9L, 1L)).thenReturn(Optional.of(local));
@@ -357,5 +357,29 @@ class TrasladoServiceTest {
         assertThat(lista.get(0).modelo()).isEqualTo("Air Force");
         assertThat(lista.get(0).color()).isEqualTo("Blanco");
         assertThat(lista.get(0).calidad()).isEqualTo("Original");
+    }
+
+    @Test
+    void permisosPorUbicacion() {
+        Usuario a = new Usuario();
+        a.setRol(Rol.ADMIN);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> TrasladoService.verificarUbicacion(a, "solicitar", 8L, 9L))
+                .isInstanceOf(com.zapgest.backend.exceptions.SinPermisoException.class);
+        a.setUbicacionId(8L); // trabaja en la bodega (origen)
+        TrasladoService.verificarUbicacion(a, "solicitar", 8L, 9L);
+        TrasladoService.verificarUbicacion(a, "despachar", 8L, 9L);
+        TrasladoService.verificarUbicacion(a, "cancelar", 8L, 9L);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> TrasladoService.verificarUbicacion(a, "recibir", 8L, 9L))
+                .hasMessage("Solo puedes confirmar la llegada de traslados que llegan a tu ubicación.");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> TrasladoService.verificarUbicacion(a, "rechazar", 8L, 9L))
+                .isInstanceOf(com.zapgest.backend.exceptions.SinPermisoException.class);
+        a.setUbicacionId(9L); // ahora en el destino
+        TrasladoService.verificarUbicacion(a, "recibir", 8L, 9L);
+        TrasladoService.verificarUbicacion(a, "rechazar", 8L, 9L);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> TrasladoService.verificarUbicacion(a, "despachar", 8L, 9L))
+                .isInstanceOf(com.zapgest.backend.exceptions.SinPermisoException.class);
+        a.setUbicacionId(5L); // ni origen ni destino
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> TrasladoService.verificarUbicacion(a, "solicitar", 8L, 9L))
+                .isInstanceOf(com.zapgest.backend.exceptions.SinPermisoException.class);
     }
 }

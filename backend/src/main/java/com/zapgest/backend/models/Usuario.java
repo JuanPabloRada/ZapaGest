@@ -43,6 +43,12 @@ public class Usuario {
 
     private Boolean activo = true;
 
+    // Sprint 3 (decision del equipo): Administrador y Vendedor trabajan en UNA ubicacion (punto de venta o
+    // bodega). Define que traslados pueden operar. El Dueno no tiene (null): opera en todas.
+    // Se guarda el id y no la relacion para no cargar la ubicacion en cada peticion autenticada.
+    @Column(name = "ubicacion_id")
+    private Long ubicacionId;
+
     @CreationTimestamp
     @Column(name = "creado_en", updatable = false)
     private LocalDateTime creadoEn;

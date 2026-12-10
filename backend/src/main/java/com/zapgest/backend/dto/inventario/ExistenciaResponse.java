@@ -9,5 +9,6 @@ public record ExistenciaResponse(
         String color,
         String talla,
         String calidad,
-        int cantidad) {
+        int cantidad,
+        String marca) {
 }

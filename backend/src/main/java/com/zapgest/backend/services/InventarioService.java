@@ -88,7 +88,8 @@ public class InventarioService {
                         i.getVariante().getColor().getNombre(),
                         i.getVariante().getTalla().comoTexto(),
                         i.getVariante().getCalidad().getNombre(),
-                        i.getCantidad()))
+                        i.getCantidad(),
+                        i.getVariante().getReferencia().getMarca()))
                 .toList();
     }
 }

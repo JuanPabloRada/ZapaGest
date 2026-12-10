@@ -95,7 +95,7 @@ class TrasladoApiTest {
 
     private static TrasladoResponse respuesta(String estado) {
         return new TrasladoResponse(1L, 8L, "Bodega 8", 9L, "Local 9", 101L, "AF1-001", "Air Force", "Blanco",
-                "38", "Original", 5, estado, "Juan", Instant.parse("2026-11-20T15:00:00Z"), null, null, null, null, null);
+                "38", "Original", 5, estado, "Juan", Instant.parse("2026-11-20T15:00:00Z"), null, null, null, null, null, null, null);
     }
 
     @BeforeEach
@@ -110,7 +110,7 @@ class TrasladoApiTest {
         when(trasladoService.cancelar(anyLong(), anyString())).thenReturn(respuesta("CANCELADO"));
         when(trasladoService.rechazar(anyLong(), any(), anyString())).thenReturn(respuesta("RECHAZADO"));
         when(inventarioService.existenciasEn(8L)).thenReturn(
-                List.of(new ExistenciaResponse(101L, "AF1-001", "Air Force", "Blanco", "38", "Original", 24)));
+                List.of(new ExistenciaResponse(101L, "AF1-001", "Air Force", "Blanco", "38", "Original", 24, "Nike")));
     }
 
     private String bearer(String username, Rol rol) {

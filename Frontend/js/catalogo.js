@@ -282,8 +282,8 @@ function dibujarFilasPrecios() {
             return `
             <tr data-i="${i}">
                 <td>${nombre}</td>
-                <td><input type="text" inputmode="decimal" data-campo="costo"
-                    value="${escapar(f.costo)}" placeholder="0" aria-label="Costo ${nombre}"></td>
+                <td><input type="text" inputmode="decimal" data-campo="costo" ${f.costoOculto ? "disabled" : ""}
+                    value="${escapar(f.costo)}" placeholder="${f.costoOculto ? "Oculto" : "0"}" aria-label="Costo ${nombre}"></td>
                 <td><input type="text" inputmode="decimal" data-campo="precioMinimo"
                     value="${escapar(f.precioMinimo)}" placeholder="0" aria-label="Precio mínimo ${nombre}"></td>
                 <td><input type="text" inputmode="decimal" data-campo="precioVenta"
@@ -321,22 +321,22 @@ function leerPrecios() {
     for (const f of filasPrecios) {
         const nombre = nombreCalidad(f.calidadId);
 
-        if (f.costo === "" || f.precioMinimo === "" || f.precioVenta === "") {
+        if ((!f.costoOculto && f.costo === "") || f.precioMinimo === "" || f.precioVenta === "") {
             return { error: `En "${nombre}" completa el costo, el precio mínimo y el precio sugerido.` };
         }
 
-        const costo = parsePrecio(f.costo);
+        const costo = f.costoOculto ? null : parsePrecio(f.costo);
         const precioMinimo = parsePrecio(f.precioMinimo);
         const precioVenta = parsePrecio(f.precioVenta);
 
-        if (costo === null || precioMinimo === null || precioVenta === null) {
+        if ((!f.costoOculto && costo === null) || precioMinimo === null || precioVenta === null) {
             return { error: `En "${nombre}" ingresa precios enteros, con o sin puntos de miles (por ejemplo, 150000 o 150.000).` };
         }
 
         if (costo < 0 || precioMinimo <= 0 || precioVenta <= 0) {
             return { error: `Revisa los valores de "${nombre}".` };
         }
-        if (precioMinimo < costo) {
+        if (!f.costoOculto && precioMinimo < costo) {
             return { error: `En "${nombre}" el precio mínimo no puede ser menor que el costo.` };
         }
         if (precioMinimo > precioVenta) {
@@ -407,7 +407,8 @@ async function cargarModeloParaEditar() {
 
     filasPrecios = m.precios.map(p => ({
         calidadId: p.calidadId,
-        costo: String(p.costo),
+        costo: p.costo == null ? "" : String(p.costo),
+        costoOculto: p.costo == null, // solo el Dueño ve el costo (HU-12)
         precioMinimo: String(p.precioMinimo),
         precioVenta: String(p.precioSugerido),
     }));

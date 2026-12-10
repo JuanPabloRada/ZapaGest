@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.zapgest.backend.models.Calidad;
@@ -117,6 +118,21 @@ class TrasladoConcurrenciaTest {
         calidadRepository.deleteById(calidad.getId());
         ubicacion.setActiva(false); // la API no borra ubicaciones; queda inactiva
         ubicacionRepository.save(ubicacion);
+    }
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @Test
+    void laBaseDeDatosAceptaElEstadoRechazado() {
+        // Sprint 3: la regla CHECK de traslado.estado debe incluir RECHAZADO (ActualizacionEsquema)
+        // y no debe quedar ninguna otra regla vieja sobre esa columna que lo bloquee
+        java.util.List<String> reglas = jdbc.queryForList(
+                "select pg_get_constraintdef(oid) from pg_constraint"
+                        + " where conrelid = 'traslado'::regclass and contype = 'c'"
+                        + " and pg_get_constraintdef(oid) like '%estado%'",
+                String.class);
+        assertThat(reglas).isNotEmpty().allSatisfy(r -> assertThat(r).contains("RECHAZADO"));
     }
 
     @Test

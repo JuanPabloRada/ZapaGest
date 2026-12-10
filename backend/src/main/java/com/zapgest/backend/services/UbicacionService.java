@@ -65,6 +65,12 @@ public class UbicacionService {
                         + (traslados == 1 ? " traslado pendiente" : " traslados pendientes")
                         + ". Primero deben recibirse o cancelarse.");
             }
+            long usuarios = repository.usuariosActivos(ubicacion.getId());
+            if (usuarios > 0) {
+                throw new IllegalArgumentException("No se puede desactivar la ubicación: tiene " + usuarios
+                        + (usuarios == 1 ? " usuario activo asignado" : " usuarios activos asignados")
+                        + ". Primero cámbialos de ubicación.");
+            }
             long pares = repository.paresEnInventario(ubicacion.getId());
             if (pares > 0) {
                 throw new IllegalArgumentException("No se puede desactivar la ubicación: tiene " + pares

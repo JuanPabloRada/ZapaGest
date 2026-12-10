@@ -21,7 +21,7 @@ import com.zapgest.backend.repositories.UsuarioRepository;
 public class IngresoMercanciaService {
 
     private static final Long NEGOCIO_ID = 1L; // por ahora solo existe el negocio 1
-    static final int MAX_CANTIDAD = 10_000;    // tope por ingreso para evitar errores de digitacion
+    static final int MAX_CANTIDAD = 100_000;   // tope por ingreso (decision del PO, Sprint 3)
 
     private final VarianteService varianteService;
     private final InventarioService inventarioService;

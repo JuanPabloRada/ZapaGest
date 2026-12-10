@@ -1,6 +1,8 @@
 package com.zapgest.backend.services;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -10,7 +12,10 @@ import com.zapgest.backend.dto.LoginRequest;
 import com.zapgest.backend.dto.UsuarioResponse;
 import com.zapgest.backend.exceptions.CredencialesInvalidasException;
 import com.zapgest.backend.exceptions.RecursoNoEncontradoException;
+import com.zapgest.backend.models.Rol;
+import com.zapgest.backend.models.Ubicacion;
 import com.zapgest.backend.models.Usuario;
+import com.zapgest.backend.repositories.UbicacionRepository;
 import com.zapgest.backend.repositories.UsuarioRepository;
 
 @Service
@@ -21,14 +26,21 @@ public class UsuarioService {
 
     private final UsuarioRepository repository;
     private final PasswordEncoder passwordEncoder;
+    private final UbicacionRepository ubicacionRepository;
 
-    public UsuarioService(UsuarioRepository repository, PasswordEncoder passwordEncoder) {
+    public UsuarioService(UsuarioRepository repository, PasswordEncoder passwordEncoder,
+            UbicacionRepository ubicacionRepository) {
         this.repository = repository;
         this.passwordEncoder = passwordEncoder;
+        this.ubicacionRepository = ubicacionRepository;
     }
 
     public List<UsuarioResponse> listar() {
-        return repository.findAll().stream().map(UsuarioResponse::desde).toList();
+        Map<Long, String> nombres = ubicacionRepository.findAll().stream()
+                .collect(Collectors.toMap(Ubicacion::getId, Ubicacion::getNombre, (a, b) -> a));
+        return repository.findAll().stream()
+                .map(u -> UsuarioResponse.desde(u, u.getUbicacionId() == null ? null : nombres.get(u.getUbicacionId())))
+                .toList();
     }
 
     public UsuarioResponse crear(CrearUsuarioRequest datos) {
@@ -56,7 +68,42 @@ public class UsuarioService {
         usuario.setPasswordHash(passwordEncoder.encode(datos.password()));
         usuario.setRol(datos.rol());
         usuario.setActivo(true);
-        return UsuarioResponse.desde(repository.save(usuario));
+        // Sprint 3: Administrador y Vendedor quedan en una ubicacion activa; el Dueño no lleva
+        Ubicacion ubicacion = null;
+        if (datos.rol() == Rol.DUENO) {
+            if (datos.ubicacionId() != null) {
+                throw new IllegalArgumentException("El Dueño no se asigna a una ubicación: opera en todas.");
+            }
+        } else {
+            ubicacion = ubicacionActiva(datos.ubicacionId());
+            usuario.setUbicacionId(ubicacion.getId());
+        }
+        return UsuarioResponse.desde(repository.save(usuario), ubicacion == null ? null : ubicacion.getNombre());
+    }
+
+    // Sprint 3: cambiar la ubicacion de un Administrador o Vendedor (solo DUENO, ver SeguridadConfig)
+    public UsuarioResponse cambiarUbicacion(Long id, Long ubicacionId) {
+        Usuario usuario = repository.findById(id)
+                .filter(u -> NEGOCIO_ID.equals(u.getNegocioId()))
+                .orElseThrow(() -> new RecursoNoEncontradoException("No se encontró el usuario."));
+        if (usuario.getRol() == Rol.DUENO) {
+            throw new IllegalArgumentException("El Dueño no se asigna a una ubicación: opera en todas.");
+        }
+        Ubicacion ubicacion = ubicacionActiva(ubicacionId);
+        usuario.setUbicacionId(ubicacion.getId());
+        return UsuarioResponse.desde(repository.save(usuario), ubicacion.getNombre());
+    }
+
+    private Ubicacion ubicacionActiva(Long ubicacionId) {
+        if (ubicacionId == null) {
+            throw new IllegalArgumentException("Elige la ubicación donde trabaja el usuario.");
+        }
+        Ubicacion ubicacion = ubicacionRepository.findByIdAndNegocioId(ubicacionId, NEGOCIO_ID)
+                .orElseThrow(() -> new RecursoNoEncontradoException("No se encontró la ubicación."));
+        if (!Boolean.TRUE.equals(ubicacion.getActiva())) {
+            throw new IllegalArgumentException("La ubicación " + ubicacion.getNombre() + " está inactiva.");
+        }
+        return ubicacion;
     }
 
     // Activar o desactivar un usuario (solo DUENO, ver SeguridadConfig).

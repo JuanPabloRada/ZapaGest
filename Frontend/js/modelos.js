@@ -64,7 +64,7 @@ function dibujarModelos() {
                 .map(p => {
                     const cal = calidades.find(c => c.id === p.calidadId);
                     return `<span class="precio-linea">${escapar(p.calidad ?? (cal ? cal.nombre : "?"))}: ` +
-                        `costo ${dinero(p.costo)} · mín. ${dinero(p.precioMinimo)} · sugerido ${dinero(p.precioSugerido)}</span>`;
+                        (p.costo == null ? "" : `costo ${dinero(p.costo)} · `) + `mín. ${dinero(p.precioMinimo)} · sugerido ${dinero(p.precioSugerido)}</span>`;
                 })
                 .join("");
 
@@ -75,7 +75,9 @@ function dibujarModelos() {
                 <td>${m.colores.length} × ${m.tallas.length} × ${m.precios.length} = ${m.colores.length * m.tallas.length * m.precios.length}</td>
                 <td>${precios}</td>
                 <td><a class="btn-editar" href="catalogo.html?id=${encodeURIComponent(m.id)}">
-                    <i class="fa-solid fa-pen"></i> Editar</a></td>
+                    <i class="fa-solid fa-pen"></i> Editar</a>
+                    ${obtenerUsuarioSesion()?.rol === "DUENO"
+                        ? `<button type="button" class="btn-editar" data-variantes="${m.id}">Precios por variante</button>` : ""}</td>
             </tr>`;
         })
         .join("");

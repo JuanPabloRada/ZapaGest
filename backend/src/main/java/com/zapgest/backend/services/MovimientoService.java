@@ -43,6 +43,27 @@ public class MovimientoService {
         return movimientoRepository.save(movimiento);
     }
 
+    // HU-16: cada linea de una venta deja una SALIDA en su ubicacion, con cantidad negativa (-N),
+    // igual que el despacho de un traslado. Quien la registro queda aqui (la venta no guarda vendedor).
+    @Transactional
+    public Movimiento registrarSalida(Variante variante, Ubicacion ubicacion, int cantidad, Usuario usuario) {
+        if (variante == null || ubicacion == null || usuario == null) {
+            throw new IllegalArgumentException("Faltan datos para registrar la salida.");
+        }
+        if (cantidad <= 0) {
+            throw new IllegalArgumentException("La cantidad debe ser mayor que cero.");
+        }
+
+        Movimiento movimiento = new Movimiento();
+        movimiento.setNegocioId(NEGOCIO_ID);
+        movimiento.setVariante(variante);
+        movimiento.setUbicacion(ubicacion);
+        movimiento.setTipo(TipoMovimiento.SALIDA);
+        movimiento.setCantidad(-cantidad);
+        movimiento.setUsuario(usuario);
+        return movimientoRepository.save(movimiento);
+    }
+
     // Traslados: deja un movimiento TRASLADO solo cuando el stock se mueve (decision del PO):
     // al despachar, en el ORIGEN con cantidad negativa (-N); al recibir, en el DESTINO con +N.
     @Transactional

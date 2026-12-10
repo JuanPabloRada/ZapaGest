@@ -36,4 +36,8 @@ public interface UbicacionRepository extends JpaRepository<Ubicacion, Long> {
                              com.zapgest.backend.models.EstadoTraslado.EN_MOVIMIENTO)
             """)
     long trasladosPendientes(@Param("ubicacionId") Long ubicacionId);
+
+    // Sprint 3: usuarios activos que trabajan en esta ubicacion (no se puede desactivar mientras haya)
+    @Query("select count(u) from Usuario u where u.ubicacionId = :ubicacionId and u.activo = true")
+    long usuariosActivos(@Param("ubicacionId") Long ubicacionId);
 }

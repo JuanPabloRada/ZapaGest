@@ -38,10 +38,14 @@ public class UsuarioController {
     }
 
     // Activar o desactivar: {"activo": true} o {"activo": false}. Solo DUENO.
+    // Sprint 3: o cambiar la ubicacion: {"ubicacionId": 3}.
     // principal.getName() es el usuario que hace la peticion (sale del token).
     @PatchMapping("/{id}")
     public UsuarioResponse cambiarEstado(@PathVariable Long id, @RequestBody CambiarEstadoUsuarioRequest datos,
             Principal principal) {
-        return service.cambiarEstado(id, datos.activo(), principal.getName());
+        if (datos != null && datos.activo() == null && datos.ubicacionId() != null) {
+            return service.cambiarUbicacion(id, datos.ubicacionId());
+        }
+        return service.cambiarEstado(id, datos == null ? null : datos.activo(), principal.getName());
     }
 }

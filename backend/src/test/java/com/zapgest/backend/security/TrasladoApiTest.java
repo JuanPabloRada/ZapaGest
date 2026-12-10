@@ -95,7 +95,7 @@ class TrasladoApiTest {
 
     private static TrasladoResponse respuesta(String estado) {
         return new TrasladoResponse(1L, 8L, "Bodega 8", 9L, "Local 9", 101L, "AF1-001", "Air Force", "Blanco",
-                "38", "Original", 5, estado, "Juan", Instant.parse("2026-11-20T15:00:00Z"), null, null, null);
+                "38", "Original", 5, estado, "Juan", Instant.parse("2026-11-20T15:00:00Z"), null, null, null, null, null, null, null);
     }
 
     @BeforeEach
@@ -108,8 +108,9 @@ class TrasladoApiTest {
         when(trasladoService.despachar(anyLong(), anyString())).thenReturn(respuesta("EN_MOVIMIENTO"));
         when(trasladoService.recibir(anyLong(), anyString())).thenReturn(respuesta("LLEGO"));
         when(trasladoService.cancelar(anyLong(), anyString())).thenReturn(respuesta("CANCELADO"));
+        when(trasladoService.rechazar(anyLong(), any(), anyString())).thenReturn(respuesta("RECHAZADO"));
         when(inventarioService.existenciasEn(8L)).thenReturn(
-                List.of(new ExistenciaResponse(101L, "AF1-001", "Air Force", "Blanco", "38", "Original", 24)));
+                List.of(new ExistenciaResponse(101L, "AF1-001", "Air Force", "Blanco", "38", "Original", 24, "Nike")));
     }
 
     private String bearer(String username, Rol rol) {
@@ -173,6 +174,23 @@ class TrasladoApiTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("LLEGO"));
         mvc.perform(patch("/api/traslados/1/cancelar").header("Authorization", token))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("CANCELADO"));
+    }
+
+    @Test
+    void rechazarPasaElMotivoYQuienLoHace() throws Exception {
+        mvc.perform(patch("/api/traslados/1/rechazar").header("Authorization", bearer("admin1", Rol.ADMIN))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"Llegaron tallas 40 en vez de 38\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("RECHAZADO"));
+
+        verify(trasladoService).rechazar(eq(1L), eq("Llegaron tallas 40 en vez de 38"), eq("admin1"));
+    }
+
+    @Test
+    void elVendedorNoPuedeRechazar() throws Exception {
+        mvc.perform(patch("/api/traslados/1/rechazar").header("Authorization", bearer("vend", Rol.VENDEDOR))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"x\"}"))
+                .andExpect(status().isForbidden());
     }
 
     @Test

@@ -80,6 +80,32 @@ public class ConsultaInventarioService {
         return new ResultadoBusquedaInventario(items, variantes.getTotalElements());
     }
 
+    // Solo lo que tiene pares en una ubicación; total y desglose se refieren a esa ubicación
+    @Transactional(readOnly = true)
+    public ResultadoBusquedaInventario buscarEnUbicacion(String q, Long colorId, Long tallaId, Long calidadId,
+            Long ubicacionId, int pagina, int tamano) {
+        if (pagina < 0 || tamano < 1) {
+            throw new IllegalArgumentException("La página o el tamaño no son válidos.");
+        }
+        Page<Variante> variantes = busquedaRepository.buscarEnUbicacion(NEGOCIO_ID, patron(q), colorId, tallaId,
+                calidadId, false, ubicacionId, PageRequest.of(pagina, Math.min(tamano, TAMANO_MAXIMO)));
+        if (variantes.isEmpty()) {
+            return new ResultadoBusquedaInventario(List.of(), variantes.getTotalElements());
+        }
+        List<Long> ids = variantes.getContent().stream().map(Variante::getId).toList();
+        Map<Long, UbicacionCantidadResponse> stock = new HashMap<>();
+        for (Inventario fila : inventarioRepository.conStockDe(NEGOCIO_ID, ids)) {
+            if (ubicacionId.equals(fila.getUbicacion().getId())) {
+                stock.put(fila.getVariante().getId(), new UbicacionCantidadResponse(
+                        ubicacionId, fila.getUbicacion().getNombre(), fila.getCantidad()));
+            }
+        }
+        List<VarianteDisponibleResponse> items = variantes.getContent().stream()
+                .map(v -> aRespuesta(v, stock.containsKey(v.getId()) ? List.of(stock.get(v.getId())) : List.of()))
+                .toList();
+        return new ResultadoBusquedaInventario(items, variantes.getTotalElements());
+    }
+
     // Todas las combinaciones del catalogo que cumplen los filtros. Si la variante ya existe se usa su id,
     // su precio y su stock; si nunca ha tenido ingresos sale con varianteId null y total 0.
     private ResultadoBusquedaInventario buscarEnCatalogo(String q, Long colorId, Long tallaId, Long calidadId,

@@ -218,6 +218,26 @@ public class CatalogoService {
         return CatalogoResponse.desde(referenciaRepository.saveAndFlush(referencia));
     }
 
+    // Edición por quien no es Dueño: en las calidades que ya existían se conserva el costo guardado.
+    // Solo se toma el costo que llega cuando la calidad es nueva en la referencia.
+    @Transactional
+    public CatalogoResponse editarSinCosto(Long id, CatalogoRequest datos) {
+        Referencia referencia = referenciaRepository.findByIdAndNegocioId(id, NEGOCIO_ID)
+                .orElseThrow(() -> new RecursoNoEncontradoException("No se encontró la referencia."));
+        if (datos == null || datos.precios() == null) {
+            return editar(id, datos);
+        }
+        Map<Long, BigDecimal> costos = new java.util.HashMap<>();
+        referencia.getPrecios().forEach(rc -> costos.put(rc.getCalidad().getId(), rc.getCostoAdquisicion()));
+        List<PrecioRequest> precios = datos.precios().stream()
+                .map(p -> p == null || !costos.containsKey(p.calidadId()) ? p
+                        : new PrecioRequest(p.calidadId(), costos.get(p.calidadId()), p.precioMinimo(),
+                                p.precioSugerido()))
+                .toList();
+        return editar(id, new CatalogoRequest(datos.referencia(), datos.nombre(), datos.marca(), datos.colores(),
+                datos.tallas(), precios));
+    }
+
     // Sprint 2: no se puede quitar de una referencia un color, una talla o una calidad
     // que todavia tiene pares en inventario (quedarian "huerfanos"). Con stock en cero si se puede.
     // Solo consulta el inventario si de verdad se esta quitando algo.

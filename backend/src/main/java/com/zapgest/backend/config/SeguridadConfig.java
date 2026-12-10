@@ -92,6 +92,8 @@ public class SeguridadConfig {
                         .requestMatchers(HttpMethod.GET, "/api/catalogo/**").hasAnyRole("DUENO", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/catalogo/**").hasAnyRole("DUENO", "ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/catalogo/**").hasAnyRole("DUENO", "ADMIN")
+                        // HU-12/HU-13: costo y precios por variante, solo el Dueño
+                        .requestMatchers("/api/variantes/**").hasRole("DUENO")
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 

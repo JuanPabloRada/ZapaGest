@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.zapgest.backend.dto.traslado.RechazoRequest;
 import com.zapgest.backend.dto.traslado.TrasladoRequest;
 import com.zapgest.backend.dto.traslado.TrasladoResponse;
 import com.zapgest.backend.services.TrasladoService;
@@ -47,6 +48,13 @@ public class TrasladoController {
     @PatchMapping("/{id}/recibir")
     public TrasladoResponse recibir(@PathVariable Long id, Principal principal) {
         return service.recibir(id, principal.getName());
+    }
+
+    // Sprint 3: { "motivo": "..." } obligatorio
+    @PatchMapping("/{id}/rechazar")
+    public TrasladoResponse rechazar(@PathVariable Long id, @RequestBody(required = false) RechazoRequest datos,
+            Principal principal) {
+        return service.rechazar(id, datos == null ? null : datos.motivo(), principal.getName());
     }
 
     @PatchMapping("/{id}/cancelar")

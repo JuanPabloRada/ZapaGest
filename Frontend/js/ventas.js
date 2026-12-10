@@ -13,7 +13,7 @@
     }
 
     // MOCK: pasa a true cuando existan GET /api/ventas/disponibles y POST /api/ventas
-    const USAR_API_VENTAS = false;
+    const USAR_API_VENTAS = true;
 
     // ===== ELEMENTOS DEL HTML =====
     const formLinea = document.getElementById("lineaForm");

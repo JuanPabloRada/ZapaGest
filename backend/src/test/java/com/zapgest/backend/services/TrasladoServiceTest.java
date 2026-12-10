@@ -98,7 +98,7 @@ class TrasladoServiceTest {
         admin.setId(3L);
         admin.setNombre("Juan");
         admin.setUsername("admin1");
-        admin.setRol(Rol.ADMIN);
+        admin.setRol(Rol.DUENO); // el Dueno opera en todas; las reglas por ubicacion se prueban abajo
 
         when(ubicacionRepository.findByIdAndNegocioId(8L, 1L)).thenReturn(Optional.of(bodega));
         when(ubicacionRepository.findByIdAndNegocioId(9L, 1L)).thenReturn(Optional.of(local));
@@ -168,8 +168,8 @@ class TrasladoServiceTest {
     void cantidadCeroOSuperiorAlTopeSeRechaza() {
         assertThatThrownBy(() -> service.solicitar(new TrasladoRequest(8L, 9L, 101L, 0), "admin1"))
                 .hasMessage("La cantidad debe ser mayor que cero.");
-        assertThatThrownBy(() -> service.solicitar(new TrasladoRequest(8L, 9L, 101L, 10_001), "admin1"))
-                .hasMessage("La cantidad no puede superar 10000 pares por traslado.");
+        assertThatThrownBy(() -> service.solicitar(new TrasladoRequest(8L, 9L, 101L, 100_001), "admin1"))
+                .hasMessage("La cantidad no puede superar 100000 pares por traslado.");
     }
 
     @Test
@@ -297,6 +297,53 @@ class TrasladoServiceTest {
                 .hasMessage("El traslado no existe.");
     }
 
+    // ---------- rechazar (Sprint 3) ----------
+
+    @Test
+    void rechazarDevuelveLosParesAlOrigenYGuardaElMotivo() {
+        traslado(EstadoTraslado.EN_MOVIMIENTO);
+
+        TrasladoResponse r = service.rechazar(1L, "  Llegaron tallas 40 en vez de 38 ", "admin1");
+
+        assertThat(r.estado()).isEqualTo("RECHAZADO");
+        assertThat(r.motivoRechazo()).isEqualTo("Llegaron tallas 40 en vez de 38");
+        assertThat(r.rechazadoEn()).isNotNull();
+        verify(inventarioService).sumarStock(101L, 8L, 5);            // vuelve al ORIGEN (Bodega 8)
+        verify(movimientoService).registrarTraslado(variante, bodega, 5, admin);
+        verify(inventarioService, never()).sumarStock(101L, 9L, 5);   // nunca entra al destino
+    }
+
+    @Test
+    void sinMotivoNoSeRechaza() {
+        traslado(EstadoTraslado.EN_MOVIMIENTO);
+        for (String motivo : new String[] { null, "", "   " }) {
+            assertThatThrownBy(() -> service.rechazar(1L, motivo, "admin1"))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessage("Escribe el motivo del rechazo.");
+        }
+        assertThatThrownBy(() -> service.rechazar(1L, "x".repeat(256), "admin1"))
+                .hasMessage("El motivo no puede superar 255 caracteres.");
+        verifyNoInteractions(inventarioService, movimientoService);
+    }
+
+    @Test
+    void soloSeRechazaUnTrasladoEnMovimiento() {
+        for (EstadoTraslado estado : new EstadoTraslado[] { EstadoTraslado.SOLICITADO, EstadoTraslado.LLEGO,
+                EstadoTraslado.CANCELADO, EstadoTraslado.RECHAZADO }) {
+            traslado(estado);
+            assertThatThrownBy(() -> service.rechazar(1L, "Mercancia equivocada", "admin1"))
+                    .isInstanceOf(EstadoNoPermitidoException.class)
+                    .hasMessage("Solo se puede rechazar un traslado En movimiento.");
+        }
+        verifyNoInteractions(inventarioService, movimientoService);
+    }
+
+    @Test
+    void unTrasladoRechazadoYaNoSeRecibe() {
+        traslado(EstadoTraslado.RECHAZADO);
+        assertThatThrownBy(() -> service.recibir(1L, "admin1")).isInstanceOf(EstadoNoPermitidoException.class);
+    }
+
     // ---------- listar ----------
 
     @Test
@@ -310,5 +357,29 @@ class TrasladoServiceTest {
         assertThat(lista.get(0).modelo()).isEqualTo("Air Force");
         assertThat(lista.get(0).color()).isEqualTo("Blanco");
         assertThat(lista.get(0).calidad()).isEqualTo("Original");
+    }
+
+    @Test
+    void permisosPorUbicacion() {
+        Usuario a = new Usuario();
+        a.setRol(Rol.ADMIN);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> TrasladoService.verificarUbicacion(a, "solicitar", 8L, 9L))
+                .isInstanceOf(com.zapgest.backend.exceptions.SinPermisoException.class);
+        a.setUbicacionId(8L); // trabaja en la bodega (origen)
+        TrasladoService.verificarUbicacion(a, "solicitar", 8L, 9L);
+        TrasladoService.verificarUbicacion(a, "despachar", 8L, 9L);
+        TrasladoService.verificarUbicacion(a, "cancelar", 8L, 9L);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> TrasladoService.verificarUbicacion(a, "recibir", 8L, 9L))
+                .hasMessage("Solo puedes confirmar la llegada de traslados que llegan a tu ubicación.");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> TrasladoService.verificarUbicacion(a, "rechazar", 8L, 9L))
+                .isInstanceOf(com.zapgest.backend.exceptions.SinPermisoException.class);
+        a.setUbicacionId(9L); // ahora en el destino
+        TrasladoService.verificarUbicacion(a, "recibir", 8L, 9L);
+        TrasladoService.verificarUbicacion(a, "rechazar", 8L, 9L);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> TrasladoService.verificarUbicacion(a, "despachar", 8L, 9L))
+                .isInstanceOf(com.zapgest.backend.exceptions.SinPermisoException.class);
+        a.setUbicacionId(5L); // ni origen ni destino
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> TrasladoService.verificarUbicacion(a, "solicitar", 8L, 9L))
+                .isInstanceOf(com.zapgest.backend.exceptions.SinPermisoException.class);
     }
 }

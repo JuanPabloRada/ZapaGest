@@ -69,3 +69,14 @@ async function apiFetch(endpoint, options = {}) {
     }
     return data;
 }
+
+// Lee una cantidad escrita por una persona. Acepta 10000, 10.000 y 10,000 (miles con punto o coma).
+// Devuelve el entero, o null si no es un entero valido (10.5, 10,5, texto, vacio...).
+function parsearCantidad(texto) {
+    const limpio = String(texto ?? "").trim();
+    if (/^[1-9]\d{0,2}(\.\d{3})+$/.test(limpio) || /^[1-9]\d{0,2}(,\d{3})+$/.test(limpio)) {
+        return Number(limpio.replace(/[.,]/g, ""));
+    }
+    if (/^\d{1,10}$/.test(limpio)) return Number(limpio);
+    return null;
+}

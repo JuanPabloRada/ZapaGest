@@ -4,7 +4,7 @@ const tienePermiso = requerirRol("DUENO", "ADMIN");
 if (!tienePermiso) document.querySelector(".dashboard").hidden = true;
 
 // ===== CONFIGURACIÓN =====
-const MAX_PARES = 100000; // decisión del Product Owner (Sprint 3): máximo por ingreso
+const MAX_PARES = 100000; // decisión del Product Owner (Sprint 3): máximo por ingreso (evita un cero de más)
 
 // El listado de últimos ingresos depende de que Juan Pablo confirme su GET (ruta y campos).
 // Mientras tanto la tabla se oculta; cuando exista, pasa a true.
@@ -164,17 +164,16 @@ form.addEventListener("submit", async event => {
 
     const bodega = bodegas.find(b => String(b.id) === selBodega.value);
     const modelo = modeloElegido();
-    const cantidad = leerEntero(inputCantidad);
+    const cantidad = parsearCantidad(inputCantidad.value);
 
     if (!bodega) return mostrarMensaje("Elige la bodega donde entra la mercancía.", "error");
     if (!modelo) return mostrarMensaje("Elige la referencia.", "error");
     if (!selColor.value) return mostrarMensaje("Elige el color.", "error");
     if (!selTalla.value) return mostrarMensaje("Elige la talla.", "error");
     if (!selCalidad.value) return mostrarMensaje("Elige la calidad.", "error");
-
-    if (!Number.isInteger(cantidad)) {
+    if (cantidad === null) {
         inputCantidad.focus();
-        return mostrarMensaje("Escribe la cantidad con números, sin puntos, comas ni letras.", "error");
+        return mostrarMensaje("Escribe la cantidad con números (puedes usar 10.000 o 10,000), sin decimales ni letras.", "error");
     }
     if (cantidad < 1 || cantidad > MAX_PARES) {
         inputCantidad.focus();

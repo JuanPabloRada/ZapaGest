@@ -215,16 +215,15 @@ form.addEventListener("submit", async event => {
     }
 
     const variante = varianteElegida();
-    const cantidad = leerEntero(inputCantidad);
+    const cantidad = parsearCantidad(inputCantidad.value);
 
     if (!selOrigen.value) return mostrarMensaje("Elige el origen.", "error");
     if (!selDestino.value) return mostrarMensaje("Elige el destino.", "error");
     if (selOrigen.value === selDestino.value) return mostrarMensaje("El origen y el destino deben ser distintos.", "error");
     if (!variante) return mostrarMensaje("Elige la variante que vas a trasladar.", "error");
-
-    if (!Number.isInteger(cantidad)) {
+    if (cantidad === null) {
         inputCantidad.focus();
-        return mostrarMensaje("Escribe la cantidad con números, sin puntos, comas ni letras.", "error");
+        return mostrarMensaje("Escribe la cantidad con números (puedes usar 10.000 o 10,000), sin decimales ni letras.", "error");
     }
     if (cantidad < 1) {
         inputCantidad.focus();

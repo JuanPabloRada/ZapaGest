@@ -15,6 +15,8 @@ public interface VarianteRepository extends JpaRepository<Variante, Long> {
     Optional<Variante> findByReferenciaIdAndColorIdAndTallaIdAndCalidadId(
             Long referenciaId, Long colorId, Long tallaId, Long calidadId);
 
+    List<com.zapgest.backend.models.Variante> findByReferenciaIdAndNegocioId(Long referenciaId, Long negocioId);
+
     // Stock de una referencia agrupado por color / talla / calidad (solo lo que tiene unidades).
     // Lo usa CatalogoService.editar para no dejar quitar opciones que aun tienen pares.
     @Query("""

@@ -35,10 +35,13 @@ public class ConsultaInventarioController {
             @RequestParam(required = false) Long color,
             @RequestParam(required = false) Long talla,
             @RequestParam(required = false) Long calidad,
+            @RequestParam(required = false) Long ubicacion,
             @RequestParam(defaultValue = "false") boolean incluirAgotados,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "50") int tamano) {
-        ResultadoBusquedaInventario resultado = service.buscar(q, color, talla, calidad, incluirAgotados, pagina, tamano);
+        ResultadoBusquedaInventario resultado = ubicacion == null
+                ? service.buscar(q, color, talla, calidad, incluirAgotados, pagina, tamano)
+                : service.buscarEnUbicacion(q, color, talla, calidad, ubicacion, pagina, tamano);
         return ResponseEntity.ok()
                 .header(HEADER_TOTAL, String.valueOf(resultado.totalResultados()))
                 .body(resultado.items());

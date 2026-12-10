@@ -13,8 +13,6 @@ const tbody = document.querySelector("#tablaResultados tbody");
 // El backend (ConsultaInventarioController) recibe color, talla y calidad como IDS (Long) y q como texto.
 // También acepta pagina (desde 0), tamano (máximo 100) e incluirAgotados (por defecto false).
 const FILTRAR_POR_ID = true;
-// "ubicacion" es un parámetro NUEVO: el backend todavía debe aceptarlo (id de la ubicación). Mientras no lo haga,
-// la página filtra igual en el navegador (ver buscar), pero solo sobre los hasta 100 resultados que llegan.
 const PARAMETROS = { q: "q", color: "color", talla: "talla", calidad: "calidad", ubicacion: "ubicacion" };
 const TAMANO_PAGINA = 100; // por defecto el backend devuelve 50; pedimos el máximo
 
@@ -151,12 +149,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     const busquedaInicial = new URLSearchParams(location.search).get("q");
     if (busquedaInicial) inputBusqueda.value = busquedaInicial;
 
+    llenarFiltro(filtroUbicacion, [], "Todas las ubicaciones");
+
     buscar(); // muestra todo lo disponible aunque no se haya escrito nada
     inputBusqueda.focus();
 
     // Las listas de los filtros no traen costos (a diferencia de /catalogo)
-    const [colores, tallas, calidades] = await Promise.allSettled([
-        apiFetch("/colores"), apiFetch("/tallas"), apiFetch("/calidades"),
+    const [colores, tallas, calidades, ubicaciones] = await Promise.allSettled([
+        apiFetch("/colores"), apiFetch("/tallas"), apiFetch("/calidades"), apiFetch("/ubicaciones"),
     ]);
     // Las ubicaciones se cargan aparte: es un filtro nuevo y no debe afectar a los demás
     apiFetch("/ubicaciones")
@@ -165,4 +165,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (colores.status === "fulfilled") llenarFiltro(filtroColor, aOpciones(colores.value), "Todos los colores");
     if (tallas.status === "fulfilled") llenarFiltro(filtroTalla, aOpciones(tallas.value), "Todas las tallas");
     if (calidades.status === "fulfilled") llenarFiltro(filtroCalidad, aOpciones(calidades.value), "Todas las calidades");
+    // Se incluyen las inactivas: pueden conservar pares
+    if (ubicaciones.status === "fulfilled") llenarFiltro(filtroUbicacion, aOpciones(ubicaciones.value), "Todas las ubicaciones");
 });

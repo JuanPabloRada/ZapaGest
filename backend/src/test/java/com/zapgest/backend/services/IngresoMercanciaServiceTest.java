@@ -117,8 +117,16 @@ class IngresoMercanciaServiceTest {
     void rechazaCantidadExagerada() {
         assertThatThrownBy(() -> service.ingresar(ingreso(IngresoMercanciaService.MAX_CANTIDAD + 1), "admin1"))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("La cantidad no puede superar 10000 pares por ingreso.");
+                .hasMessage("La cantidad no puede superar 100000 pares por ingreso.");
         verifyNoInteractions(varianteService, inventarioService, movimientoService);
+    }
+
+    @Test
+    void elTopeDeCienMilParesSiSePermite() {
+        // Sprint 3: el PO subio el tope de 10.000 a 100.000 pares por ingreso
+        service.ingresar(ingreso(100_000), "admin1");
+
+        verify(inventarioService).sumarStock(50L, 2L, 100_000);
     }
 
     @Test

@@ -39,4 +39,21 @@ public interface InventarioBusquedaRepository extends Repository<Variante, Long>
             @Param("calidadId") Long calidadId,
             @Param("incluirAgotados") boolean incluirAgotados,
             Pageable pageable);
+
+    String EN_UBICACION = " and exists (select 1 from Inventario u where u.variante = v "
+            + "and u.ubicacion.id = :ubicacionId and u.cantidad > 0)";
+
+    @Query(value = "select v from Variante v "
+            + "join fetch v.referencia r join fetch v.color c join fetch v.talla t join fetch v.calidad ca "
+            + DONDE + EN_UBICACION
+            + " order by r.codigo, r.nombre, c.nombre, t.valor, ca.nombre, v.id",
+            countQuery = "select count(v) from Variante v join v.referencia r " + DONDE + EN_UBICACION)
+    Page<Variante> buscarEnUbicacion(@Param("negocioId") Long negocioId,
+            @Param("patron") String patron,
+            @Param("colorId") Long colorId,
+            @Param("tallaId") Long tallaId,
+            @Param("calidadId") Long calidadId,
+            @Param("incluirAgotados") boolean incluirAgotados,
+            @Param("ubicacionId") Long ubicacionId,
+            Pageable pageable);
 }

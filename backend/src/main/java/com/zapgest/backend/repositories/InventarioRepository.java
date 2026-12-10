@@ -60,4 +60,25 @@ public interface InventarioRepository extends JpaRepository<Inventario, Long> {
             order by r.codigo, v.id
             """)
     List<Inventario> existenciasEn(@Param("negocioId") Long negocioId, @Param("ubicacionId") Long ubicacionId);
+
+    // HU-16: todo lo que se puede vender (filas con stock, en ubicaciones activas, de referencias activas)
+    @Query("""
+            select i from Inventario i join fetch i.ubicacion u
+            join fetch i.variante v join fetch v.referencia r join fetch v.color c join fetch v.talla t join fetch v.calidad ca
+            where i.negocioId = :negocioId and i.cantidad > 0 and u.activa = true and r.activa = true
+            order by r.marca, r.nombre, c.nombre, t.valor, ca.nombre, u.nombre
+            """)
+    List<Inventario> disponiblesParaVender(@Param("negocioId") Long negocioId);
+
+    // Correccion de inventario: lee el stock BLOQUEANDO la fila hasta que termine la transaccion,
+    // para que una venta o un traslado no lo cambien mientras se corrige.
+    @Query(value = "SELECT cantidad FROM inventario WHERE variante_id = :varianteId AND ubicacion_id = :ubicacionId FOR UPDATE",
+            nativeQuery = true)
+    Optional<Integer> cantidadParaCorregir(@Param("varianteId") Long varianteId, @Param("ubicacionId") Long ubicacionId);
+
+    @Modifying(flushAutomatically = true)
+    @Query(value = "UPDATE inventario SET cantidad = :cantidad WHERE variante_id = :varianteId AND ubicacion_id = :ubicacionId",
+            nativeQuery = true)
+    int fijarCantidad(@Param("varianteId") Long varianteId, @Param("ubicacionId") Long ubicacionId,
+            @Param("cantidad") int cantidad);
 }

@@ -35,15 +35,15 @@
         const total = dias.reduce((suma, d) => suma + (Number(d.total) || 0), 0);
 
         contenedor.innerHTML =
-            `<p><strong>${dinero(total)}</strong> <small>en los últimos 7 días</small></p>` +
-            `<div style="display:flex;align-items:flex-end;gap:8px;height:140px;">` +
-            dias.map(d => {
+            `<p class="semana-total"><strong>${dinero(total)}</strong> <small>en los últimos 7 días</small></p>` +
+            `<div class="semana-grafica">` +
+            dias.map((d, i) => {
                 const alto = Math.round(((Number(d.total) || 0) / maximo) * 100);
                 const dia = new Date(d.fecha + "T00:00:00").toLocaleDateString("es-CO", { weekday: "short" });
-                return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;"
-                        title="${escapar(dinero(d.total))} · ${escapar(miles(d.pares ?? 0))} pares">
-                    <div style="width:100%;height:${Math.max(alto, 2)}%;background:currentColor;opacity:.7;border-radius:4px 4px 0 0;"></div>
-                    <small>${escapar(dia)}</small></div>`;
+                const hoy = i === dias.length - 1 ? " hoy" : "";
+                return `<div class="semana-dia" title="${escapar(dinero(d.total))} · ${escapar(miles(d.pares ?? 0))} pares">
+                    <div class="semana-caja"><div class="semana-barra${hoy}" style="height:${Math.max(alto, 2)}%"></div></div>
+                    <small class="semana-etiqueta">${escapar(dia)}</small></div>`;
             }).join("") + `</div>`;
     }
 

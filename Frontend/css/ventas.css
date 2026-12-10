@@ -248,3 +248,63 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* ===== RESPONSIVE DE TABLAS: pegar al final de css/ventas.css y de css/traslados.css =====
+   (en traslados.css reemplaza el bloque de "traslados-responsive.css" si ya lo habías pegado) */
+
+/* El panel puede encogerse y nunca se sale de su columna */
+.dashboard .panel,
+.bodegas-grid > .panel {
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* La tabla hace scroll horizontal DENTRO del panel en vez de salirse */
+.dashboard .panel .tabla-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Red de seguridad: si la tabla no está dentro de .tabla-scroll, el panel hace el scroll */
+.dashboard .panel {
+    overflow-x: auto;
+}
+
+/* Ancho mínimo para que las columnas no se aplasten (por eso aparece el scroll) */
+.dashboard .panel .tabla {
+    min-width: 680px;
+}
+
+#tablaTraslados {
+    min-width: 780px;
+}
+
+/* Celdas: los textos largos se parten en vez de empujar la tabla */
+.dashboard .panel .tabla td {
+    overflow-wrap: anywhere;
+    vertical-align: top;
+}
+
+.dashboard .panel .tabla .subtotal,
+.dashboard .panel .tabla .btn-traslado {
+    white-space: nowrap;
+}
+
+.pasos {
+    flex-wrap: nowrap;
+}
+
+/* Pantallas medianas y celulares: los paneles se apilan */
+@media (max-width: 1000px) {
+    .bodegas-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .panel .chips-estado button {
+        padding: 6px 10px;
+        font-size: 13px;
+    }
+}

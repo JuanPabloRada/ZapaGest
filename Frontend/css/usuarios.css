@@ -14,8 +14,9 @@
     padding: 10px;
     font-size: 16px;
     background: #0f203e;
-    color:#fff; 
+    color: #fff;
 }
+
 .form-group select:focus {
     outline: none;
     border-color: #2563eb;
@@ -47,3 +48,120 @@
 .rol-chip.DUENO { background: #7c3aed; }
 .rol-chip.ADMIN { background: #2563eb; }
 .rol-chip.VENDEDOR { background: #0f766e; }
+
+
+/* =========================================================
+   LISTA DE USUARIOS · RESPONSIVE
+   Los selectores usan #tablaUsuarios, así que no dependen de
+   cómo se llame la clase del panel.
+   ========================================================= */
+
+/* El panel que contiene la tabla nunca deja que las columnas se salgan de la tarjeta:
+   si la tabla es más ancha, se desplaza dentro del panel. */
+.panel:has(#tablaUsuarios) {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+#tablaUsuarios {
+    width: 100%;
+    min-width: 640px;
+}
+
+#tablaUsuarios th,
+#tablaUsuarios td {
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+/* Selector de ubicación dentro de la tabla */
+#tablaUsuarios select {
+    min-width: 150px;
+    max-width: 100%;
+    padding: 6px 8px;
+    border: 1px solid #b7caec;
+    border-radius: 6px;
+    background: #fff;
+    color: #0f203e;
+    font-size: 14px;
+    font-family: inherit;
+}
+
+#tablaUsuarios select:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 5px rgba(37, 99, 235, 0.5);
+}
+
+
+/* ----- Pantallas medianas y pequeñas: cada usuario es una tarjeta ----- */
+@media (max-width: 800px) {
+
+    .bodegas-grid {
+        padding: 15px;
+    }
+
+    .panel:has(#tablaUsuarios) {
+        overflow-x: visible;
+    }
+
+    #tablaUsuarios,
+    #tablaUsuarios tbody,
+    #tablaUsuarios tr,
+    #tablaUsuarios td {
+        display: block;
+        width: 100%;
+        min-width: 0;
+    }
+
+    /* Los encabezados se ocultan a la vista, pero siguen disponibles para lectores de pantalla */
+    #tablaUsuarios thead {
+        position: absolute;
+        left: -9999px;
+    }
+
+    #tablaUsuarios tr {
+        margin-bottom: 14px;
+        padding: 6px 14px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.05);
+    }
+
+    #tablaUsuarios td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        text-align: right;
+        white-space: normal;
+    }
+
+    #tablaUsuarios td:last-child {
+        border-bottom: none;
+    }
+
+    #tablaUsuarios td::before {
+        flex-shrink: 0;
+        font-size: 13px;
+        font-weight: 600;
+        color: #b7caec;
+        text-align: left;
+    }
+
+    /* Etiqueta de cada dato. Orden de columnas: Nombre, Usuario, Rol, Ubicación, Estado.
+       Si cambias el orden o quitas la columna de ubicación, ajusta estos números. */
+    #tablaUsuarios td:nth-child(1)::before { content: "Nombre"; }
+    #tablaUsuarios td:nth-child(2)::before { content: "Usuario"; }
+    #tablaUsuarios td:nth-child(3)::before { content: "Rol"; }
+    #tablaUsuarios td:nth-child(4)::before { content: "Ubicación"; }
+    #tablaUsuarios td:nth-child(5)::before { content: "Estado"; }
+
+    #tablaUsuarios select {
+        min-width: 0;
+        width: 100%;
+        max-width: 60%;
+    }
+}

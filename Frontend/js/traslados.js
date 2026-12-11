@@ -5,7 +5,6 @@ const ACCIONES = {
     despachar: ["DUENO", "ADMIN"],
     recibir: ["DUENO", "ADMIN"],
     rechazar: ["DUENO", "ADMIN"],
-    diferencia: ["DUENO", "ADMIN"], // doc 6.2: llegó otra cantidad u otra referencia
     cancelar: ["DUENO", "ADMIN"],
 };
 const tienePermiso = requerirRol(...new Set(Object.values(ACCIONES).flat()));
@@ -30,7 +29,6 @@ const ubicacionUsuario = obtenerUsuarioSesion()?.ubicacionId;
 function puedeEn(accion, origenId, destinoId) {
     if (!puede(accion)) return false;
     if (!USAR_UBICACION_DE_USUARIO || rolActual === "DUENO") return true;
-    if (accion === "rechazar" && rolActual === "ADMIN") return true; // doc 5.3: cualquier Administrador, desde cualquier ubicación
     const mia = String(ubicacionUsuario ?? "");
     if (!mia) return false; // sin ubicación asignada no puede operar traslados
     const origen = String(origenId), destino = String(destinoId);
@@ -39,7 +37,7 @@ function puedeEn(accion, origenId, destinoId) {
         case "cancelar": return origen === mia || destino === mia;
         case "despachar": return origen === mia;
         case "recibir":
-        case "diferencia": return destino === mia;
+        case "rechazar": return destino === mia;
         default: return false;
     }
 }
@@ -124,16 +122,6 @@ function cambiarEstadoTraslado(id, accion, datos) {
 function mostrarMensaje(texto, tipo) {
     mensaje.textContent = texto;
     mensaje.className = "mensaje " + (tipo || "");
-}
-
-function textoError(error) {
-    return error instanceof TypeError ? "No se pudo conectar con el servidor." : error.message;
-}
-
-function escapar(texto) {
-    const div = document.createElement("div");
-    div.textContent = texto ?? "";
-    return div.innerHTML.replace(/"/g, "&quot;");
 }
 
 function llenarSelect(select, opciones, textoInicial) {
@@ -295,7 +283,6 @@ function accionesHtml(t) {
         if (puedeEn("cancelar", t.origenId, t.destinoId)) botones.push(boton("cancelar", "Cancelar", "fa-xmark", t.id, "peligro"));
     } else if (t.estado === "EN_MOVIMIENTO") {
         if (puedeEn("recibir", t.origenId, t.destinoId)) botones.push(boton("recibir", "Confirmar llegada", "fa-circle-check", t.id));
-        if (puedeEn("diferencia", t.origenId, t.destinoId)) botones.push(boton("diferencia", "Llegó distinto", "fa-scale-unbalanced", t.id));
         if (puedeEn("rechazar", t.origenId, t.destinoId)) botones.push(boton("rechazar", "Rechazar llegada", "fa-circle-xmark", t.id, "peligro"));
     }
     return botones.length ? `<div class="acciones-traslado">${botones.join("")}</div>` : "<small>—</small>";
@@ -309,16 +296,13 @@ function dibujarTraslados() {
         const fecha = t.rechazadoEn ?? t.recibidoEn ?? t.despachadoEn ?? t.solicitadoEn;
         const motivo = t.estado === "RECHAZADO" && t.motivoRechazo
             ? `<small class="motivo-rechazo">Motivo: ${escapar(t.motivoRechazo)}</small>` : "";
-        const correccion = t.motivoCorreccion
-            ? `<small class="motivo-correccion">Llegó: ${escapar(formatoNumero(t.cantidadRecibida))} pares`
-              + `${t.varianteRecibida ? " de " + escapar(t.varianteRecibida) : ""} · Motivo: ${escapar(t.motivoCorreccion)}</small>` : "";
         return `<tr>
             <td>#${escapar(String(t.id))}<br><small>${escapar(fechaCorta(fecha))}</small></td>
             <td>${escapar(descripcionVariante(t))}</td>
             <td class="ruta">${escapar(t.origen)}<i class="fa-solid fa-arrow-right"></i>${escapar(t.destino)}</td>
             <td>${escapar(formatoNumero(t.cantidad))}</td>
             <td><span class="estado-traslado est-${escapar(String(t.estado).toLowerCase())}">
-                <i class="fa-solid ${e.icono}"></i> ${escapar(e.texto)}</span>${pasosHtml(t.estado)}${motivo}${correccion}</td>
+                <i class="fa-solid ${e.icono}"></i> ${escapar(e.texto)}</span>${pasosHtml(t.estado)}${motivo}</td>
             <td>${accionesHtml(t)}</td>
         </tr>`;
     }).join("");
@@ -396,87 +380,6 @@ formRechazo?.addEventListener("submit", async event => {
     }
 });
 
-// ===== LLEGÓ DISTINTO (doc 6.2: otra cantidad u otra referencia) =====
-// PATCH /api/traslados/{id}/recibir-con-diferencia { cantidadRecibida, motivo, referenciaId?, colorId?, tallaId?, calidadId? }
-const dialogoDif = document.getElementById("diferenciaDialog");
-const difPor = id => document.getElementById(id);
-let trasladoDif = null;
-let modelosDif = null;
-
-function opcionesSelect(select, lista, inicial) {
-    select.innerHTML = `<option value="">${inicial}</option>` +
-        lista.map(o => `<option value="${escapar(String(o.id))}">${escapar(o.nombre)}</option>`).join("");
-}
-
-async function abrirDiferencia(t) {
-    if (!dialogoDif) return mostrarMensaje("Falta actualizar traslados.html (ventana de llegada distinta).", "error");
-    trasladoDif = t;
-    difPor("difResumen").textContent = `Traslado #${t.id}: se registraron ${formatoNumero(t.cantidad)} pares de ${descripcionVariante(t)}.`;
-    difPor("difCantidad").value = String(t.cantidad);
-    difPor("difOtra").checked = false;
-    difPor("difOtraCampos").hidden = true;
-    difPor("difMotivo").value = "";
-    difPor("difError").textContent = "";
-    difPor("difConfirmar").disabled = false;
-    dialogoDif.showModal();
-    difPor("difCantidad").focus();
-}
-
-difPor("difOtra")?.addEventListener("change", async e => {
-    difPor("difOtraCampos").hidden = !e.target.checked;
-    if (!e.target.checked || modelosDif) return;
-    try {
-        modelosDif = await apiFetch("/catalogo");
-        opcionesSelect(difPor("difReferencia"), modelosDif.filter(m => m.activa !== false)
-            .map(m => ({ id: m.id, nombre: `${m.marca ? m.marca + " " : ""}${m.nombre} (${m.referencia})` })), "Elige la referencia que llegó");
-    } catch (error) { difPor("difError").textContent = textoError(error); }
-});
-
-difPor("difReferencia")?.addEventListener("change", async e => {
-    for (const id of ["difColor", "difTalla", "difCalidad"]) opcionesSelect(difPor(id), [], "Elige primero la referencia");
-    if (!e.target.value) return;
-    try {
-        const o = await apiFetch(`/catalogo/${encodeURIComponent(e.target.value)}/opciones`);
-        opcionesSelect(difPor("difColor"), o.colores, "Color");
-        opcionesSelect(difPor("difTalla"), o.tallas, "Talla");
-        opcionesSelect(difPor("difCalidad"), o.calidades, "Calidad");
-    } catch (error) { difPor("difError").textContent = textoError(error); }
-});
-
-difPor("difCancelar")?.addEventListener("click", () => { trasladoDif = null; dialogoDif.close(); });
-
-difPor("difForm")?.addEventListener("submit", async event => {
-    event.preventDefault();
-    const t = trasladoDif;
-    if (!t) return;
-    const error = difPor("difError");
-    const cantidad = parsearCantidad(difPor("difCantidad").value);
-    const motivo = difPor("difMotivo").value.trim();
-    if (cantidad === null || cantidad < 1) return void (error.textContent = "Escribe cuántos pares llegaron (al menos 1).");
-    if (motivo.length < MIN_MOTIVO) return void (error.textContent = `Escribe el motivo (mínimo ${MIN_MOTIVO} caracteres).`);
-    const datos = { cantidadRecibida: cantidad, motivo };
-    let llego = descripcionVariante(t);
-    if (difPor("difOtra").checked) {
-        const ids = ["difReferencia", "difColor", "difTalla", "difCalidad"].map(id => difPor(id).value);
-        if (ids.some(v => !v)) return void (error.textContent = "Elige la referencia, el color, la talla y la calidad que llegaron.");
-        [datos.referenciaId, datos.colorId, datos.tallaId, datos.calidadId] = ids.map(Number);
-        llego = ["difReferencia", "difColor", "difTalla", "difCalidad"].map(id => difPor(id).selectedOptions[0].text).join(" · ");
-    }
-    if (!confirm(`Se registraron ${formatoNumero(t.cantidad)} pares de ${descripcionVariante(t)}.\n`
-        + `Llegaron ${formatoNumero(cantidad)} pares de ${llego}.\n¿Guardar la corrección?`)) return;
-    difPor("difConfirmar").disabled = true;
-    try {
-        await cambiarEstadoTraslado(t.id, "recibir-con-diferencia", datos);
-        trasladoDif = null;
-        dialogoDif.close();
-        mostrarMensaje("Llegada registrada con la corrección: quedó guardado lo enviado, lo recibido y el motivo.", "ok");
-        await Promise.all([cargarTraslados(), cargarExistencias()]);
-    } catch (e) {
-        error.textContent = textoError(e);
-        difPor("difConfirmar").disabled = false;
-    }
-});
-
 // ===== ACCIONES DE LA TABLA =====
 
 tbody.addEventListener("click", async event => {
@@ -488,7 +391,6 @@ tbody.addEventListener("click", async event => {
     if (!t || !puedeEn(accion, t.origenId, t.destinoId)) return;
 
     if (accion === "rechazar") return abrirRechazo(t);
-    if (accion === "diferencia") return abrirDiferencia(t);
     if (!confirm(AVISOS[accion](t))) return;
 
     boton.disabled = true;

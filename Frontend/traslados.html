@@ -12,23 +12,6 @@
     <link rel="stylesheet" href="css/inventario.css">
     <link rel="stylesheet" href="css/traslados.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <style>
-        /* Ventana para el motivo del rechazo (puedes moverlo a css/traslados.css) */
-        #diferenciaDialog { border: none; border-radius: 12px; padding: 24px; width: min(480px, 92vw); box-shadow: 0 10px 40px rgba(0, 0, 0, .25); }
-        #diferenciaDialog::backdrop { background: rgba(0, 0, 0, .45); }
-        #diferenciaDialog h3 { margin: 0 0 8px; }
-        #diferenciaDialog input[type=text], #diferenciaDialog select, #diferenciaDialog textarea { width: 100%; box-sizing: border-box; padding: 8px; margin: 4px 0 8px; font: inherit; }
-        #diferenciaDialog .dialogo-botones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
-        #difError { color: #c0392b; min-height: 1.2em; margin: 6px 0 0; font-size: .9rem; }
-        .motivo-correccion { color: #8a5a00; display: block; margin-top: 4px; }
-        #rechazoDialog { border: none; border-radius: 12px; padding: 24px; width: min(440px, 92vw); box-shadow: 0 10px 40px rgba(0, 0, 0, .25); }
-        #rechazoDialog::backdrop { background: rgba(0, 0, 0, .45); }
-        #rechazoDialog h3 { margin: 0 0 8px; }
-        #rechazoDialog textarea { width: 100%; min-height: 90px; margin-top: 8px; box-sizing: border-box; resize: vertical; font: inherit; padding: 8px; }
-        #rechazoDialog .dialogo-botones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
-        #rechazoError { color: #c0392b; min-height: 1.2em; margin: 6px 0 0; font-size: .9rem; }
-        .motivo-rechazo { color: #c0392b; display: block; margin-top: 4px; }
-    </style>
 </head>
 
 <body>
@@ -102,6 +85,11 @@
                     <span>Cierre de caja</span>
                 </a>
 
+                <a href="devoluciones.html" class="menu-item">
+                    <i class="fa-solid fa-box-open"></i>
+                    <span>Devoluciones</span>
+                </a>
+
             </nav>
         </aside>
 
@@ -172,7 +160,8 @@
                                 </div>
                                 <div class="form-group">
                                     <label for="cantidad">Cantidad (pares)</label>
-                                    <input type="text" id="cantidad" inputmode="numeric" autocomplete="off" placeholder="Ej. 10">
+                                    <input type="text" id="cantidad" inputmode="numeric" autocomplete="off"
+                                        placeholder="Ej. 10">
                                 </div>
                             </div>
 
@@ -191,10 +180,14 @@
 
                         <div class="chips-estado">
                             <button type="button" class="activo" data-estado="">Todos</button>
-                            <button type="button" data-estado="SOLICITADO"><i class="fa-solid fa-clipboard-list"></i> Solicitados</button>
-                            <button type="button" data-estado="EN_MOVIMIENTO"><i class="fa-solid fa-truck-fast"></i> En movimiento</button>
-                            <button type="button" data-estado="LLEGO"><i class="fa-solid fa-circle-check"></i> Llegaron</button>
-                            <button type="button" data-estado="RECHAZADO"><i class="fa-solid fa-circle-xmark"></i> Rechazados</button>
+                            <button type="button" data-estado="SOLICITADO"><i class="fa-solid fa-clipboard-list"></i>
+                                Solicitados</button>
+                            <button type="button" data-estado="EN_MOVIMIENTO"><i class="fa-solid fa-truck-fast"></i> En
+                                movimiento</button>
+                            <button type="button" data-estado="LLEGO"><i class="fa-solid fa-circle-check"></i>
+                                Llegaron</button>
+                            <button type="button" data-estado="RECHAZADO"><i class="fa-solid fa-circle-xmark"></i>
+                                Rechazados</button>
                         </div>
 
                         <div class="tabla-scroll">
@@ -222,40 +215,53 @@
         </main>
     </div>
 
-    <dialog id="rechazoDialog">
-        <form id="rechazoForm" method="dialog" novalidate>
-            <h3>Rechazar llegada</h3>
-            <p id="rechazoResumen"></p>
-            <label for="rechazoMotivo">¿Por qué rechazas la llegada?</label>
-            <textarea id="rechazoMotivo" maxlength="200" placeholder="Ej. Llegaron cajas mojadas / talla distinta a la pedida"></textarea>
-            <p id="rechazoError" role="alert"></p>
-            <div class="dialogo-botones">
-                <button type="button" id="rechazoCancelar">Volver</button>
-                <button type="submit" id="rechazoConfirmar" class="peligro">Rechazar llegada</button>
-            </div>
-        </form>
-    </dialog>
 
-    <dialog id="diferenciaDialog">
-        <form id="difForm" method="dialog" novalidate>
-            <h3>Llegó distinto a lo registrado</h3>
-            <p id="difResumen"></p>
-            <label for="difCantidad">¿Cuántos pares llegaron?</label>
-            <input type="text" id="difCantidad" inputmode="numeric" autocomplete="off">
-            <label><input type="checkbox" id="difOtra"> Llegó otra referencia, color, talla o calidad</label>
-            <div id="difOtraCampos" hidden>
-                <select id="difReferencia" aria-label="Referencia que llegó"></select>
-                <select id="difColor" aria-label="Color que llegó"></select>
-                <select id="difTalla" aria-label="Talla que llegó"></select>
-                <select id="difCalidad" aria-label="Calidad que llegó"></select>
+    <dialog id="rechazoDialog" class="dialogo-rechazo">
+        <form id="rechazoForm" method="dialog" novalidate>
+
+            <div class="rechazo-header">
+                <div class="rechazo-icono">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <div>
+                    <h3>Rechazar llegada</h3>
+                    <p>Revisión de mercancía recibida</p>
+                </div>
             </div>
-            <label for="difMotivo">Motivo</label>
-            <textarea id="difMotivo" maxlength="200" placeholder="Ej. En la caja venían 12 pares y se registraron 10"></textarea>
-            <p id="difError" role="alert"></p>
+
+            <div class="rechazo-resumen">
+                <span class="resumen-titulo">
+                    <i class="fa-solid fa-truck-fast"></i>
+                    Detalles del traslado
+                </span>
+                <p id="rechazoResumen"></p>
+            </div>
+
+            <div class="rechazo-campo">
+                <label for="rechazoMotivo">
+                    Motivo del rechazo
+                    <span>*</span>
+                </label>
+
+                <textarea id="rechazoMotivo" maxlength="200" placeholder="Describe por qué rechazas la mercancía..."
+                    required></textarea>
+
+                <small>Explica el inconveniente para dejar constancia del rechazo.</small>
+                <p id="rechazoError" role="alert"></p>
+            </div>
+
             <div class="dialogo-botones">
-                <button type="button" id="difCancelar">Volver</button>
-                <button type="submit" id="difConfirmar">Guardar corrección</button>
+                <button type="button" id="rechazoCancelar" class="btn-volver">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    Volver
+                </button>
+
+                <button type="submit" id="rechazoConfirmar" class="btn-rechazar">
+                    <i class="fa-solid fa-circle-xmark"></i>
+                    Rechazar llegada
+                </button>
             </div>
+
         </form>
     </dialog>
 

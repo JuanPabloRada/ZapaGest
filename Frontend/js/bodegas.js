@@ -80,12 +80,6 @@ function mostrarMensaje(texto, tipo) {
 
 
 // Evita que se inserte HTML escrito por el usuario en la tabla
-function escapar(texto) {
-    const div = document.createElement("div");
-    div.textContent = texto ?? "";
-    return div.innerHTML.replace(/"/g, "&quot;");
-}
-
 function entrarModoEdicion(bodega) {
     editandoId = bodega.id;
     inputNombre.value = bodega.nombre;

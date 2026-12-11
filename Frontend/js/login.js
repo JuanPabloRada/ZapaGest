@@ -3,11 +3,6 @@ const loginForm = document.getElementById("loginForm");
 const loginMessage = document.getElementById("loginMessage");
 const loginButton = loginForm.querySelector('button[type="submit"]');
 
-// "Failed to fetch" = el backend no responde
-function textoError(error) {
-    return error instanceof TypeError ? "No se pudo conectar con el servidor." : error.message;
-}
-
 // ===== EVENTOS =====
 
 loginForm.addEventListener("submit", async event => {

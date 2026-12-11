@@ -34,18 +34,6 @@ function mostrarMensajeUsuario(texto, tipo = "") {
     mensajeUsuario.className = `mensaje ${tipo}`;
 }
 
-// "Failed to fetch" = el backend no responde
-function textoError(error) {
-    return error instanceof TypeError ? "No se pudo conectar con el servidor." : error.message;
-}
-
-// Evita que se inserte HTML escrito por el usuario en la tabla
-function escaparUsuario(texto) {
-    const elemento = document.createElement("span");
-    elemento.textContent = texto ?? "";
-    return elemento.innerHTML;
-}
-
 // ===== UBICACIÓN DEL USUARIO =====
 // Decisión del PO: todo usuario (menos el Dueño) pertenece a una ubicación; de ella depende
 // qué puede hacer en Traslados. El Dueño no tiene ubicación fija: actúa en todas.
@@ -56,7 +44,7 @@ function llenarUbicaciones() {
     const actual = selUbicacionUsuario.value;
     selUbicacionUsuario.innerHTML =
         `<option value="">${ubicaciones.length ? "Elige la ubicación" : "No hay ubicaciones activas"}</option>` +
-        ubicaciones.map(u => `<option value="${escaparUsuario(String(u.id))}">${escaparUsuario(u.nombre)}</option>`).join("");
+        ubicaciones.map(u => `<option value="${escapar(String(u.id))}">${escapar(u.nombre)}</option>`).join("");
     if (ubicaciones.some(u => String(u.id) === actual)) selUbicacionUsuario.value = actual;
     actualizarObligatoriedadUbicacion();
 }
@@ -74,11 +62,11 @@ selRolUsuario.addEventListener("change", actualizarObligatoriedadUbicacion);
 
 function celdaUbicacion(usuario) {
     if (usuario.rol === "DUENO") return "<small>Todas</small>";
-    if (ubicaciones.length === 0) return escaparUsuario(usuario.ubicacion ?? nombreUbicacion(usuario.ubicacionId) ?? "") || "<small>—</small>";
+    if (ubicaciones.length === 0) return escapar(usuario.ubicacion ?? nombreUbicacion(usuario.ubicacionId) ?? "") || "<small>—</small>";
     const opciones = ubicaciones.map(u =>
-        `<option value="${escaparUsuario(String(u.id))}" ${String(u.id) === String(usuario.ubicacionId) ? "selected" : ""}>${escaparUsuario(u.nombre)}</option>`
+        `<option value="${escapar(String(u.id))}" ${String(u.id) === String(usuario.ubicacionId) ? "selected" : ""}>${escapar(u.nombre)}</option>`
     ).join("");
-    return `<select class="ubicacion-usuario" data-id="${escaparUsuario(String(usuario.id))}" aria-label="Ubicación de ${escaparUsuario(usuario.nombre)}">
+    return `<select class="ubicacion-usuario" data-id="${escapar(String(usuario.id))}" aria-label="Ubicación de ${escapar(usuario.nombre)}">
         <option value="" ${usuario.ubicacionId == null ? "selected" : ""}>Sin ubicación</option>${opciones}</select>`;
 }
 
@@ -95,13 +83,13 @@ function dibujarUsuarios() {
         const esYo = sesionActual && String(sesionActual.id) === String(usuario.id);
         return `
         <tr>
-            <td>${escaparUsuario(usuario.nombre)}</td>
-            <td>${escaparUsuario(usuario.username)}</td>
-            <td>${escaparUsuario(etiquetaRol(usuario.rol))}</td>
+            <td>${escapar(usuario.nombre)}</td>
+            <td>${escapar(usuario.username)}</td>
+            <td>${escapar(etiquetaRol(usuario.rol))}</td>
             <td>${celdaUbicacion(usuario)}</td>
             <td><span class="estado ${activo ? "activa" : "inactiva"}">${activo ? "Activo" : "Inactivo"}</span></td>
             <td><button type="button" class="btn-estado btn-cambiar-estado"
-                data-id="${escaparUsuario(String(usuario.id))}" data-activo="${activo}"
+                data-id="${escapar(String(usuario.id))}" data-activo="${activo}"
                 ${esYo ? 'disabled title="No puedes desactivarte a ti mismo"' : ""}>
                 ${activo ? "Desactivar" : "Activar"}</button></td>
         </tr>`;

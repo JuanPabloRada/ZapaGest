@@ -60,12 +60,6 @@ function mostrarMensaje(texto, tipo) {
 }
 
 // Evita que se inserte HTML escrito por el usuario
-function escapar(texto) {
-    const div = document.createElement("div");
-    div.textContent = texto ?? "";
-    return div.innerHTML.replace(/"/g, "&quot;");
-}
-
 // ===== DESPLEGABLES DE COLORES Y TALLAS =====
 // Colores: la última opción, "Añadir otro...", permite crear uno nuevo
 //          (el backend lo crea al guardar el modelo).

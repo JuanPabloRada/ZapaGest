@@ -80,3 +80,8 @@ function parsearCantidad(texto) {
     if (/^\d{1,10}$/.test(limpio)) return Number(limpio);
     return null;
 }
+
+// Texto de error para mostrar a la persona: distingue la caída de red del mensaje del backend.
+function textoError(error) {
+    return error instanceof TypeError ? "No se pudo conectar con el servidor." : error.message;
+}

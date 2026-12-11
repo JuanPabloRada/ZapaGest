@@ -12,9 +12,6 @@
         return;
     }
 
-    // MOCK: pasa a true cuando existan GET /api/ventas/disponibles y POST /api/ventas
-    const USAR_API_VENTAS = true;
-
     // ===== ELEMENTOS DEL HTML =====
     const formLinea = document.getElementById("lineaForm");
     const selVariante = document.getElementById("variante");
@@ -44,12 +41,10 @@
     // Errores como { mensaje }: 400 (precio bajo el mínimo, stock insuficiente) y
     // 409 (otra venta se llevó esas unidades al mismo tiempo).
     function obtenerDisponibles() {
-        if (!USAR_API_VENTAS) return mockVentas.disponibles();
         return apiFetch("/ventas/disponibles");
     }
 
     function enviarVenta(datos) {
-        if (!USAR_API_VENTAS) return mockVentas.registrar(datos);
         return apiFetch("/ventas", { method: "POST", body: JSON.stringify(datos) });
     }
 
@@ -57,16 +52,6 @@
     function escribir(elemento, texto, tipo) {
         elemento.textContent = texto;
         elemento.className = "mensaje " + (tipo || "");
-    }
-
-    function textoError(error) {
-        return error instanceof TypeError ? "No se pudo conectar con el servidor." : error.message;
-    }
-
-    function escapar(texto) {
-        const div = document.createElement("div");
-        div.textContent = texto ?? "";
-        return div.innerHTML.replace(/"/g, "&quot;");
     }
 
     const dinero = numero => "$" + Number(numero).toLocaleString("es-CO");
@@ -219,10 +204,6 @@
         totalPares.textContent = `${pares} ${pares === 1 ? "par" : "pares"}`;
         totalVenta.textContent = dinero(total);
         botonVenta.disabled = lineas.length === 0;
-        if (!selMetodoPago.value) {
-    selMetodoPago.focus();
-    return escribir(mensaje, "Elige el método de pago.", "error");
-}
         return { total, pares };
     }
 
@@ -258,6 +239,11 @@
                 const minimo = v.precioMinimo != null ? ` No puede ser menor que ${dinero(v.precioMinimo)}.` : "";
                 return escribir(mensaje, `Revisa el precio de ${textoVariante(v)}.${minimo}`, "error");
             }
+        }
+
+        if (!selMetodoPago.value) {
+            selMetodoPago.focus();
+            return escribir(mensaje, "Elige el método de pago.", "error");
         }
 
         const { total, pares } = actualizarTotales();

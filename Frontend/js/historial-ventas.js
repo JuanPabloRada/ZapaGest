@@ -1,4 +1,5 @@
 // Ventas realizadas: lista tipo "movimientos" con el detalle al tocar cada venta. (El cierre de caja está en cierre-caja.html.)
+// Las devoluciones y garantías se registran en devoluciones.html (el detalle de cada venta enlaza allí).
 // Usa js/formato.js (miles, textoVariante).
 (() => {
     // ===== PERMISOS =====
@@ -9,8 +10,6 @@
         return;
     }
 
-    // MOCK: pasa a true cuando existan los endpoints de abajo
-    const USAR_API_HISTORIAL = true;
     const TAMANO_PAGINA = 20;
 
     // ===== ELEMENTOS DEL HTML =====
@@ -41,19 +40,16 @@
     //     → { id, fecha, total, pares, metodoPago, lineas: [{ marca, modelo, referencia, color, talla, calidad,
     //                                              ubicacion, cantidad, precioUnitario }] }
     // Todo sin vendedor, sin cliente y sin costos. El backend debe limitar a la ubicación del usuario si no es Dueño.
-    const apiUbicaciones = () => USAR_API_HISTORIAL ? apiFetch("/ubicaciones") : Promise.resolve(MOCK.ubicaciones);
-    const apiVentas = p => USAR_API_HISTORIAL
-        ? apiFetch(`/ventas?${new URLSearchParams(p)}`).then(l => l.map(v => ({ ...v, ubicaciones: [...new Set((v.lineas ?? []).map(x => x.ubicacion))] })))
-        : Promise.resolve(MOCK.listar(p));
-    const apiVenta = id => USAR_API_HISTORIAL ? apiFetch(`/ventas/${id}`) : Promise.resolve(MOCK.detalle(id));
+    const apiUbicaciones = () => apiFetch("/ubicaciones");
+    const apiVentas = p => apiFetch(`/ventas?${new URLSearchParams(p)}`)
+        .then(l => l.map(v => ({ ...v, ubicaciones: [...new Set((v.lineas ?? []).map(x => x.ubicacion))] })));
+    const apiVenta = id => apiFetch(`/ventas/${id}`);
 
     // ===== UTILIDADES =====
     const METODOS = { EFECTIVO: "Efectivo", TRANSFERENCIA: "Transferencia", TARJETA: "Tarjeta" };
     const metodo = m => METODOS[m] ?? m ?? "";
     const dinero = n => "$" + miles(n);
     const aISO = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    const textoError = e => e instanceof TypeError ? "No se pudo conectar con el servidor." : e.message;
-    const escapar = t => { const d = document.createElement("div"); d.textContent = t ?? ""; return d.innerHTML; };
     const hora = iso => new Date(iso).toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" });
 
     function etiquetaDia(iso) {
@@ -114,7 +110,7 @@
             <thead><tr><th>Producto</th><th>Sale de</th><th>Cant.</th><th>Precio</th><th>Subtotal</th></tr></thead>
             <tbody>${filas}</tbody></table>
             <p class="total-detalle"><strong>Total ${dinero(d.total)}</strong> · ${escapar(miles(d.pares))} ${d.pares === 1 ? "par" : "pares"} ${d.metodoPago ? "· Pago: " + escapar(metodo(d.metodoPago)) : ""}</p>
-            <div class="posventa"></div>`;
+            <p class="total-detalle"><a href="devoluciones.html?venta=${escapar(String(d.id))}">Registrar devolución o garantía</a></p>`;
     }
 
     lista.addEventListener("click", async evento => {
@@ -132,7 +128,6 @@
             const id = fila.dataset.id;
             if (!detalles.has(id)) detalles.set(id, await apiVenta(id));
             caja.innerHTML = detalleHtml(detalles.get(id));
-            if (USAR_API_HISTORIAL && window.montarPosventa) montarPosventa(caja.querySelector(".posventa"), detalles.get(id), ubicaciones);
             caja.dataset.listo = "1";
         } catch (error) {
             caja.textContent = textoError(error);
@@ -187,38 +182,4 @@
 
         buscar();
     });
-
-    // ===== DATOS DE EJEMPLO (solo mientras USAR_API_HISTORIAL sea false) =====
-    const MOCK = (() => {
-        const ubic = [{ id: 1, nombre: "Bodega 1" }, { id: 2, nombre: "Local Centro" }, { id: 3, nombre: "Local Norte" }];
-        const nombre = id => ubic.find(u => u.id === id).nombre;
-        const fechaDe = (dias, h, m) => { const d = new Date(); d.setDate(d.getDate() - dias); d.setHours(h, m, 0, 0); return d.toISOString(); };
-        const linea = (ubicacionId, modelo, referencia, color, talla, calidad, cantidad, precioUnitario) =>
-            ({ marca: "Nike", modelo, referencia, color, talla, calidad, ubicacionId, ubicacion: nombre(ubicacionId), cantidad, precioUnitario });
-
-        const base = [
-            { id: 6, fecha: fechaDe(0, 15, 40), lineas: [linea(2, "Air Force 1", "AF1-001", "Blanco", "40", "AAA", 2, 120000)] },
-            { id: 5, fecha: fechaDe(0, 10, 5), lineas: [linea(2, "Air Force 1", "AF1-001", "Negro", "38", "AAA", 1, 125000), linea(3, "Dunk Low", "DK-003", "Gris", "41", "AA", 2, 95000)] },
-            { id: 4, fecha: fechaDe(1, 17, 20), lineas: [linea(1, "Air Max 90", "AM9-010", "Blanco", "42", "AAA", 3, 140000)] },
-            { id: 3, fecha: fechaDe(2, 11, 15), lineas: [linea(3, "Dunk Low", "DK-003", "Gris", "39", "AA", 1, 98000)] },
-            { id: 2, fecha: fechaDe(4, 9, 30), lineas: [linea(2, "Air Force 1", "AF1-001", "Blanco", "37", "AAA", 4, 118000)] },
-            { id: 1, fecha: fechaDe(9, 14, 0), lineas: [linea(1, "Air Max 90", "AM9-010", "Negro", "43", "AAA", 2, 142000)] },
-        ];
-        const metodos = { 6: "EFECTIVO", 5: "TRANSFERENCIA", 4: "TARJETA", 3: "EFECTIVO", 2: "TRANSFERENCIA", 1: "EFECTIVO" };
-        base.forEach(v => { v.metodoPago = metodos[v.id]; });
-        const pares = v => v.lineas.reduce((s, l) => s + l.cantidad, 0);
-        const total = v => v.lineas.reduce((s, l) => s + l.cantidad * l.precioUnitario, 0);
-        const enRango = (v, p) => {
-            const dia = aISO(new Date(v.fecha));
-            return (!p.desde || dia >= p.desde) && (!p.hasta || dia <= p.hasta) &&
-                (!p.ubicacionId || v.lineas.some(l => String(l.ubicacionId) === String(p.ubicacionId)));
-        };
-        return {
-            ubicaciones: ubic,
-            listar: p => base.filter(v => enRango(v, p)).slice(p.pagina * TAMANO_PAGINA, (p.pagina + 1) * TAMANO_PAGINA).map(v => ({
-                id: v.id, fecha: v.fecha, total: total(v), pares: pares(v), metodoPago: v.metodoPago, ubicaciones: [...new Set(v.lineas.map(l => l.ubicacion))],
-            })),
-            detalle: id => { const v = base.find(x => String(x.id) === String(id)); return { id: v.id, fecha: v.fecha, total: total(v), pares: pares(v), metodoPago: v.metodoPago, lineas: v.lineas }; },
-        };
-    })();
 })();

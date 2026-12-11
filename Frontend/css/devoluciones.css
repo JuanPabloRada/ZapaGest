@@ -1,0 +1,159 @@
+/* Estilos solo para la pantalla de Devoluciones y garantías.
+   Reutiliza .panel, .form-group, .tabla, .mensaje y .vacio de bodegas.css, y la lista de
+   ventas (.movimiento, .filtros-historial) de historial-ventas.css. */
+
+.dashboard .panel + .panel {
+    margin-top: 20px;
+}
+
+/* Buscar por número de venta */
+.buscar-venta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.buscar-venta .form-group,
+.form-devolucion .form-group {
+    margin: 0;
+}
+
+.buscar-venta .form-group {
+    flex: 1 1 200px;
+    max-width: 260px;
+}
+
+.subtitulo-panel {
+    margin: 14px 0 8px;
+    color: #1e3a5f;
+    font-size: 15px;
+}
+
+/* Venta elegida en la lista */
+.movimiento.elegida {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35);
+}
+
+.resumen-venta {
+    margin: 0 0 12px;
+    color: #1e3a5f;
+}
+
+.tabla-scroll {
+    overflow-x: auto;
+}
+
+.tabla small {
+    color: #6b7280;
+}
+
+.tabla tr.agotada td {
+    color: #9ca3af;
+}
+
+/* Formulario: producto, tipo, cantidad y ubicación en una fila */
+.form-devolucion {
+    margin-top: 18px;
+    padding: 16px;
+    background: #f8fafc;
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+}
+
+.fila-devolucion {
+    display: grid;
+    grid-template-columns: 2fr 1.4fr 0.8fr 1.4fr;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.form-devolucion select,
+.form-devolucion input {
+    width: 100%;
+    padding: 10px;
+    border: 2px solid #0f203e;
+    border-radius: 5px;
+    font-size: 16px;
+    background: #fff;
+    color: #0f203e;
+}
+
+.form-devolucion select:focus,
+.form-devolucion input:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 5px rgba(37, 99, 235, 0.5);
+}
+
+.form-devolucion select:disabled,
+.form-devolucion input:disabled {
+    background: #f1f3f7;
+    color: #6b7280;
+}
+
+.ayuda-tipo {
+    margin: 10px 0 0;
+    color: #1e3a5f;
+    font-size: 14px;
+}
+
+#registrarBtn {
+    margin-top: 12px;
+}
+
+.subtitulo-historial {
+    margin: 22px 0 6px;
+    font-size: 18px;
+    color: #0f203e;
+}
+
+#verMasBtn {
+    display: block;
+    margin: 14px auto 0;
+}
+
+.fila-devolucion {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 0.6fr 1fr;
+    gap: 18px;
+    align-items: end;
+}
+
+.form-group {
+    margin: 0 0 18px;
+    min-width: 0;
+}
+
+.form-group input,
+.form-group select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px;
+    border: 2px solid #0f203e;
+    border-radius: 5px;
+    font-size: 16px;
+    height: 48px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    font-size: 20px;
+    color: #0f203e;
+}
+
+@media (max-width: 768px) {
+    .fila-devolucion {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 800px) {
+    .fila-devolucion {
+        grid-template-columns: 1fr;
+    }
+}

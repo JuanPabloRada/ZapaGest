@@ -19,12 +19,6 @@
     const dinero = n => "$" + Number(n).toLocaleString("es-CO");
     const miles = n => Number(n).toLocaleString("es-CO");
 
-    function escapar(texto) {
-        const div = document.createElement("div");
-        div.textContent = texto ?? "";
-        return div.innerHTML;
-    }
-
     function dibujarSemana(dias) {
         const contenedor = porId("ventasSemana");
         if (!Array.isArray(dias)) {

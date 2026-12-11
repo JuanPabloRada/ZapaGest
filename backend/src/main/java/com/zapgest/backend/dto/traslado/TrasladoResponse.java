@@ -26,5 +26,8 @@ public record TrasladoResponse(
         Instant rechazadoEn,
         String motivoRechazo,
         String rechazadoPor,    // Sprint 3: nombre de quien rechazo la llegada
-        String marca) {         // Sprint 3: la pantalla muestra marca y modelo primero
+        String marca,           // Sprint 3: la pantalla muestra marca y modelo primero
+        Integer cantidadRecibida,   // doc 6.2: null si llego lo registrado
+        String varianteRecibida,    // doc 6.2: null si llego la misma variante
+        String motivoCorreccion) {
 }

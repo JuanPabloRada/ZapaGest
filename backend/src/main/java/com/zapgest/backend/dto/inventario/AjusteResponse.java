@@ -19,5 +19,7 @@ public record AjusteResponse(
         int diferencia,
         String motivo,
         String usuario,
-        Instant fecha) {
+        Instant fecha,
+        String tipo,            // CANTIDAD o RECLASIFICACION
+        String destino) {       // RECLASIFICACION: producto al que pasaron los pares
 }

@@ -57,6 +57,14 @@ public class TrasladoController {
         return service.rechazar(id, datos == null ? null : datos.motivo(), principal.getName());
     }
 
+    // Doc 6.2: llego una cantidad o una referencia distinta a la registrada
+    @PatchMapping("/{id}/recibir-con-diferencia")
+    public TrasladoResponse recibirConDiferencia(@PathVariable Long id,
+            @RequestBody(required = false) com.zapgest.backend.dto.traslado.RecepcionDiferenciaRequest datos,
+            Principal principal) {
+        return service.recibirConDiferencia(id, datos, principal.getName());
+    }
+
     @PatchMapping("/{id}/cancelar")
     public TrasladoResponse cancelar(@PathVariable Long id, Principal principal) {
         return service.cancelar(id, principal.getName());

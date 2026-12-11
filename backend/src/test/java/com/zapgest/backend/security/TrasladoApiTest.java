@@ -95,7 +95,7 @@ class TrasladoApiTest {
 
     private static TrasladoResponse respuesta(String estado) {
         return new TrasladoResponse(1L, 8L, "Bodega 8", 9L, "Local 9", 101L, "AF1-001", "Air Force", "Blanco",
-                "38", "Original", 5, estado, "Juan", Instant.parse("2026-11-20T15:00:00Z"), null, null, null, null, null, null, null);
+                "38", "Original", 5, estado, "Juan", Instant.parse("2026-11-20T15:00:00Z"), null, null, null, null, null, null, null, null, null, null);
     }
 
     @BeforeEach
@@ -230,5 +230,21 @@ class TrasladoApiTest {
                 .andExpect(jsonPath("$[0]", not(hasKey("costoAdquisicion"))))
                 .andExpect(jsonPath("$[0]", not(hasKey("precioMinimo"))))
                 .andExpect(jsonPath("$[0]", not(hasKey("precioSugerido"))));
+    }
+
+    @Test
+    void llegadaConDiferenciaPasaLosDatosYElVendedorNoPuede() throws Exception {
+        org.mockito.Mockito.when(trasladoService.recibirConDiferencia(eq(1L), org.mockito.ArgumentMatchers.any(), eq("admin1")))
+                .thenReturn(respuesta("LLEGO"));
+        mvc.perform(patch("/api/traslados/1/recibir-con-diferencia").header("Authorization", bearer("admin1", Rol.ADMIN))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"cantidadRecibida\":\"12\",\"motivo\":\"Venian 12\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("LLEGO"));
+        verify(trasladoService).recibirConDiferencia(eq(1L),
+                eq(new com.zapgest.backend.dto.traslado.RecepcionDiferenciaRequest(12, null, null, null, null, "Venian 12")),
+                eq("admin1"));
+
+        mvc.perform(patch("/api/traslados/1/recibir-con-diferencia").header("Authorization", bearer("vend", Rol.VENDEDOR))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"cantidadRecibida\":12,\"motivo\":\"x\"}"))
+                .andExpect(status().isForbidden());
     }
 }

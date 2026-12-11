@@ -90,4 +90,15 @@ public class Traslado {
 
     @Column(name = "motivo_rechazo", length = 255)
     private String motivoRechazo;
+
+    // Doc 6.2: correccion al recibir. Lo registrado (variante, cantidad) NO se toca; aqui queda lo que llego.
+    @Column(name = "cantidad_recibida")
+    private Integer cantidadRecibida;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "variante_recibida_id")
+    private Variante varianteRecibida;
+
+    @Column(name = "motivo_correccion", length = 255)
+    private String motivoCorreccion;
 }

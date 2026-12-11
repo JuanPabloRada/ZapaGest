@@ -61,6 +61,8 @@ class TrasladoServiceTest {
     private InventarioService inventarioService;
     @Mock
     private MovimientoService movimientoService;
+    @Mock
+    private VarianteService varianteService;
 
     private TrasladoService service;
     private Ubicacion bodega;
@@ -72,6 +74,7 @@ class TrasladoServiceTest {
     void preparar() {
         service = new TrasladoService(trasladoRepository, ubicacionRepository, varianteRepository,
                 inventarioRepository, usuarioRepository, inventarioService, movimientoService);
+        service.setVarianteService(varianteService);
 
         bodega = ubicacion(8L, "Bodega 8", true);
         local = ubicacion(9L, "Local 9", true);
@@ -371,8 +374,8 @@ class TrasladoServiceTest {
         TrasladoService.verificarUbicacion(a, "cancelar", 8L, 9L);
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> TrasladoService.verificarUbicacion(a, "recibir", 8L, 9L))
                 .hasMessage("Solo puedes confirmar la llegada de traslados que llegan a tu ubicación.");
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> TrasladoService.verificarUbicacion(a, "rechazar", 8L, 9L))
-                .isInstanceOf(com.zapgest.backend.exceptions.SinPermisoException.class);
+        // Doc 5.3: cualquier Administrador puede rechazar, desde cualquier ubicacion (aun sin ubicacion asignada)
+        TrasladoService.verificarUbicacion(a, "rechazar", 8L, 9L);
         a.setUbicacionId(9L); // ahora en el destino
         TrasladoService.verificarUbicacion(a, "recibir", 8L, 9L);
         TrasladoService.verificarUbicacion(a, "rechazar", 8L, 9L);
@@ -381,5 +384,71 @@ class TrasladoServiceTest {
         a.setUbicacionId(5L); // ni origen ni destino
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> TrasladoService.verificarUbicacion(a, "solicitar", 8L, 9L))
                 .isInstanceOf(com.zapgest.backend.exceptions.SinPermisoException.class);
+    }
+
+    // ---------- llegada con diferencia (doc 6.2) ----------
+
+    private com.zapgest.backend.dto.traslado.RecepcionDiferenciaRequest dif(Integer cantidad, Long ref, String motivo) {
+        return new com.zapgest.backend.dto.traslado.RecepcionDiferenciaRequest(cantidad, ref, ref == null ? null : 2L,
+                ref == null ? null : 3L, ref == null ? null : 4L, motivo);
+    }
+
+    @Test
+    void llegaronMasParesDeLosRegistrados() {
+        Traslado t = traslado(EstadoTraslado.EN_MOVIMIENTO); // registrados 5
+        when(inventarioRepository.cantidadEn(101L, 8L)).thenReturn(Optional.of(25)); // ya con los 5 devueltos
+
+        TrasladoResponse r = service.recibirConDiferencia(1L, dif(7, null, "En la caja venian 7"), "admin1");
+
+        assertThat(r.estado()).isEqualTo("LLEGO");
+        assertThat(r.cantidad()).isEqualTo(5);            // lo registrado no se toca
+        assertThat(r.cantidadRecibida()).isEqualTo(7);
+        assertThat(r.motivoCorreccion()).isEqualTo("En la caja venian 7");
+        verify(inventarioService).sumarStock(101L, 8L, 5);   // se deshace el despacho
+        verify(inventarioService).restarStock(101L, 8L, 7);  // sale lo que de verdad llego
+        verify(inventarioService).sumarStock(101L, 9L, 7);   // entra al destino
+        assertThat(t.getVarianteRecibida()).isSameAs(variante);
+    }
+
+    @Test
+    void llegoOtraReferencia() {
+        traslado(EstadoTraslado.EN_MOVIMIENTO);
+        Variante otra = new Variante();
+        otra.setId(202L);
+        otra.setReferencia(variante.getReferencia());
+        otra.setColor(variante.getColor());
+        otra.setTalla(variante.getTalla());
+        otra.setCalidad(variante.getCalidad());
+        when(varianteService.obtenerOCrear(1L, 2L, 3L, 4L)).thenReturn(otra);
+        when(inventarioRepository.cantidadEn(202L, 8L)).thenReturn(Optional.of(5));
+
+        TrasladoResponse r = service.recibirConDiferencia(1L, dif(5, 1L, "Mandaron color negro"), "admin1");
+
+        assertThat(r.varianteRecibida()).isNotNull();
+        verify(inventarioService).sumarStock(101L, 8L, 5);   // la registrada vuelve al origen
+        verify(inventarioService).restarStock(202L, 8L, 5);  // sale la que llego
+        verify(inventarioService).sumarStock(202L, 9L, 5);
+    }
+
+    @Test
+    void llegadaConDiferenciaValidaDatosYStockDelOrigen() {
+        traslado(EstadoTraslado.EN_MOVIMIENTO);
+        when(inventarioRepository.cantidadEn(101L, 8L)).thenReturn(Optional.of(6));
+        assertThatThrownBy(() -> service.recibirConDiferencia(1L, dif(5, null, "igual"), "admin1"))
+                .hasMessage("Llegó lo mismo que se registró: usa Confirmar llegada.");
+        assertThatThrownBy(() -> service.recibirConDiferencia(1L, dif(7, null, " "), "admin1"))
+                .hasMessage("Escribe el motivo de la corrección.");
+        assertThatThrownBy(() -> service.recibirConDiferencia(1L, dif(0, null, "x"), "admin1"))
+                .hasMessage("Escribe cuántos pares llegaron (al menos 1).");
+        assertThatThrownBy(() -> service.recibirConDiferencia(1L, dif(9, null, "Llegaron 9"), "admin1"))
+                .hasMessageStartingWith("En Bodega 8 el sistema solo tiene 6 par(es)");
+        verify(inventarioService, never()).sumarStock(101L, 9L, 9);
+    }
+
+    @Test
+    void soloSeCorrigeUnTrasladoEnMovimiento() {
+        traslado(EstadoTraslado.SOLICITADO);
+        assertThatThrownBy(() -> service.recibirConDiferencia(1L, dif(7, null, "Llegaron 7"), "admin1"))
+                .isInstanceOf(com.zapgest.backend.exceptions.EstadoNoPermitidoException.class);
     }
 }

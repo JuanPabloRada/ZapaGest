@@ -8,9 +8,6 @@
         return;
     }
 
-    // MOCK: pasa a true cuando exista GET /api/ventas/cierre
-    const USAR_API_CIERRE = true;
-
     // ===== ELEMENTOS DEL HTML =====
     const porId = id => document.getElementById(id);
     const inputFecha = porId("fecha");
@@ -39,12 +36,10 @@
     //   Sin ubicacionId: todo el día (cada venta se cuenta una sola vez).
     // La pantalla hace una llamada por ubicación más una general. Sin vendedor, sin cliente, sin costos.
     // El backend debe limitar a la ubicación del usuario si no es Dueño.
-    const apiUbicaciones = () => USAR_API_CIERRE ? apiFetch("/ubicaciones") : Promise.resolve(MOCK.ubicaciones);
+    const apiUbicaciones = () => apiFetch("/ubicaciones");
     // El backend responde { ventas, pares, total, devuelto, neto, ubicaciones:[...] }: se adapta a lo que dibuja esta pantalla
-    const apiCierre = p => USAR_API_CIERRE
-        ? apiFetch(`/ventas/cierre?${new URLSearchParams(p)}`).then(c => ({ cantidadVentas: c.ventas, pares: c.pares,
-            total: c.total, devuelto: c.devuelto, neto: c.neto, porMetodo: c.porMetodo }))
-        : Promise.resolve(MOCK.cierre(p));
+    const apiCierre = p => apiFetch(`/ventas/cierre?${new URLSearchParams(p)}`).then(c => ({ cantidadVentas: c.ventas, pares: c.pares,
+        total: c.total, devuelto: c.devuelto, neto: c.neto, porMetodo: c.porMetodo }));
 
     // ===== UTILIDADES =====
     const dinero = n => "$" + miles(n);
@@ -153,37 +148,4 @@
         }
         cargar();
     });
-
-    // ===== DATOS DE EJEMPLO (solo mientras USAR_API_CIERRE sea false) =====
-    // Cifras inventadas pero estables para cada día y ubicación.
-    const MOCK = (() => {
-        const ubicaciones = [{ id: 1, nombre: "Bodega 1" }, { id: 2, nombre: "Local Centro" }, { id: 3, nombre: "Local Norte" }];
-        const semilla = texto => [...texto].reduce((s, c) => s + c.charCodeAt(0), 0);
-        const deUbicacion = (fecha, id) => {
-            const s = semilla(fecha + id);
-            const cantidadVentas = s % 6;
-            const pares = cantidadVentas ? cantidadVentas * 2 + (s % 3) : 0;
-            return { cantidadVentas, pares, total: pares * (95000 + (s % 4) * 10000) };
-        };
-        // Reparte el día entre los métodos de pago (50 % efectivo, 30 % transferencia, el resto tarjeta)
-        const conMetodos = d => {
-            const redondo = n => Math.round(n / 1000) * 1000;
-            const efectivo = redondo(d.total * 0.5), transferencia = redondo(d.total * 0.3);
-            const v1 = Math.floor(d.cantidadVentas / 2), v2 = Math.floor(d.cantidadVentas / 3);
-            return { ...d, porMetodo: [
-                { metodoPago: "EFECTIVO", cantidadVentas: v1, total: efectivo },
-                { metodoPago: "TRANSFERENCIA", cantidadVentas: v2, total: transferencia },
-                { metodoPago: "TARJETA", cantidadVentas: d.cantidadVentas - v1 - v2, total: d.total - efectivo - transferencia },
-            ] };
-        };
-        return {
-            ubicaciones,
-            cierre: p => {
-                if (p.ubicacionId) return conMetodos(deUbicacion(p.fecha, p.ubicacionId));
-                const todas = ubicaciones.map(u => deUbicacion(p.fecha, u.id));
-                const suma = campo => todas.reduce((s, d) => s + d[campo], 0);
-                return conMetodos({ cantidadVentas: suma("cantidadVentas") - Math.floor(suma("cantidadVentas") / 4), pares: suma("pares"), total: suma("total") });
-            },
-        };
-    })();
 })();

@@ -39,12 +39,27 @@
     color:#0f203e;
 }
 
+#buscarForm button {
+    margin-top: 24px;
+    margin-left: 20px;
+    padding: 10px 22px;
+    border: none;
+    border-radius: 8px;
+    background: #0f203e;
+    color: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+}
+
 .panel button {
     display: flex;       /* flex pero sin ocupar todo el ancho */
     align-items: center;
     justify-content: center;
     gap: 8px;                   /* espacio entre ícono y texto */
-    padding: 10px 16px;
+    padding: 10px 22px;
     border: none;               /* quita el borde gris por defecto */
     border-radius: 8px;
     background: #0f203e;

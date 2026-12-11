@@ -135,7 +135,7 @@ class VentaServiceTest {
     }
 
     private static VentaRequest venta(LineaVentaRequest... lineas) {
-        return new VentaRequest(List.of(lineas));
+        return new VentaRequest(List.of(lineas), "EFECTIVO");
     }
 
     private static LineaVentaRequest linea(Long variante, Long ubicacion, Integer cantidad, String precio) {
@@ -301,5 +301,42 @@ class VentaServiceTest {
                 .hasMessage("Elige el producto de cada línea.");
         assertThatThrownBy(() -> service.registrar(venta(linea(10L, null, 1, null)), "vend1"))
                 .hasMessage("Elige de qué ubicación sale cada producto.");
+    }
+
+    // ---------- metodo de pago ----------
+
+    @Test
+    void sinMetodoDePagoOConUnoInvalidoSeRechazaSinTocarElStock() {
+        assertThatThrownBy(() -> service.registrar(new VentaRequest(List.of(linea(10L, 1L, 1, null)), null), "vend1"))
+                .isInstanceOf(IllegalArgumentException.class).hasMessage("Elige el método de pago.");
+        assertThatThrownBy(() -> service.registrar(new VentaRequest(List.of(linea(10L, 1L, 1, null)), "BITCOIN"), "vend1"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("El método de pago debe ser efectivo, transferencia o tarjeta.");
+        verify(inventarioService, never()).restarStock(anyLong(), anyLong(), anyInt());
+        verify(ventaRepository, never()).save(any());
+    }
+
+    @Test
+    void elMetodoDePagoSeGuardaYVuelveEnElDetalle() {
+        org.mockito.ArgumentCaptor<Venta> guardada = org.mockito.ArgumentCaptor.forClass(Venta.class);
+        VentaResponse r = service.registrar(new VentaRequest(List.of(linea(10L, 1L, 1, null)), "tarjeta"), "vend1");
+        assertThat(r.metodoPago()).isEqualTo("TARJETA");
+        verify(ventaRepository).save(guardada.capture());
+        assertThat(guardada.getValue().getMetodoPago()).isEqualTo(com.zapgest.backend.models.MetodoPago.TARJETA);
+
+        when(ventaRepository.findByIdAndNegocioId(5L, 1L)).thenReturn(Optional.of(guardada.getValue()));
+        assertThat(service.detalle(5L).metodoPago()).isEqualTo("TARJETA");
+    }
+
+    @Test
+    void elCierreTraeLasVentasAgrupadasPorMetodo() {
+        var porMetodo = List.of(
+                new com.zapgest.backend.dto.venta.MetodoCierre(com.zapgest.backend.models.MetodoPago.EFECTIVO, 2L, new BigDecimal("500000")),
+                new com.zapgest.backend.dto.venta.MetodoCierre(com.zapgest.backend.models.MetodoPago.TARJETA, 1L, new BigDecimal("300000")));
+        when(ventaRepository.cierrePorUbicacion(any(), any(), any(), any())).thenReturn(List.of());
+        when(ventaRepository.cierrePorMetodo(any(), any(), any(), any())).thenReturn(porMetodo);
+        var cierre = service.cierre(java.time.LocalDate.of(2026, 12, 10), 1L);
+        assertThat(cierre.porMetodo()).isEqualTo(porMetodo);
+        verify(ventaRepository).cierrePorMetodo(any(), any(), any(), org.mockito.ArgumentMatchers.eq(1L));
     }
 }

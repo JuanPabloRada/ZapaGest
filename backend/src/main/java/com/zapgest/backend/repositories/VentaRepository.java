@@ -50,6 +50,17 @@ public interface VentaRepository extends JpaRepository<Venta, Long> {
     List<CierreUbicacion> cierrePorUbicacion(@Param("negocioId") Long negocioId, @Param("desde") Instant desde,
             @Param("hasta") Instant hasta, @Param("ubicacionId") Long ubicacionId);
 
+    // Cierre por metodo de pago (las ventas viejas sin metodo no salen aqui)
+    @Query("""
+            select new com.zapgest.backend.dto.venta.MetodoCierre(v.metodoPago, count(distinct v.id), sum(l.subtotal))
+            from VentaLinea l join l.venta v
+            where v.negocioId = :negocioId and v.fecha >= :desde and v.fecha < :hasta and v.metodoPago is not null
+              and (:ubicacionId is null or l.ubicacion.id = :ubicacionId)
+            group by v.metodoPago
+            """)
+    List<com.zapgest.backend.dto.venta.MetodoCierre> cierrePorMetodo(@Param("negocioId") Long negocioId,
+            @Param("desde") Instant desde, @Param("hasta") Instant hasta, @Param("ubicacionId") Long ubicacionId);
+
     // Ventas distintas del dia (una venta con dos ubicaciones cuenta una sola vez)
     @Query("""
             select count(distinct v.id) from VentaLinea l join l.venta v

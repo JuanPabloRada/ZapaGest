@@ -46,6 +46,14 @@ public class TrasladoService {
     private final InventarioService inventarioService;
     private final MovimientoService movimientoService;
 
+    private VarianteService varianteService;
+
+    // Para "llego otra referencia": obtiene o crea la variante que de verdad llego
+    @org.springframework.beans.factory.annotation.Autowired
+    void setVarianteService(VarianteService varianteService) {
+        this.varianteService = varianteService;
+    }
+
     public TrasladoService(TrasladoRepository trasladoRepository, UbicacionRepository ubicacionRepository,
             VarianteRepository varianteRepository, InventarioRepository inventarioRepository,
             UsuarioRepository usuarioRepository, InventarioService inventarioService,
@@ -174,6 +182,74 @@ public class TrasladoService {
         return aRespuesta(trasladoRepository.save(traslado));
     }
 
+    // Doc Sprint Final 6.2: correccion de traslado. Llego una cantidad distinta (ej. mandaron 12 y se
+    // registraron 10) o una referencia/color/talla/calidad distinta. Regla: lo que llego es lo que salio del origen.
+    //   - Se deshace el despacho registrado en el origen (+enviado de la variante registrada)
+    //   - Sale del origen lo que de verdad llego (-recibido de la variante recibida); si no alcanza, 400
+    //   - Entra al destino lo que llego
+    // El traslado conserva lo registrado (variante y cantidad) y guarda aparte lo recibido y el motivo.
+    @Transactional
+    public TrasladoResponse recibirConDiferencia(Long id, com.zapgest.backend.dto.traslado.RecepcionDiferenciaRequest datos,
+            String usernameActual) {
+        if (datos == null || datos.cantidadRecibida() == null || datos.cantidadRecibida() < 1) {
+            throw new IllegalArgumentException("Escribe cuántos pares llegaron (al menos 1).");
+        }
+        if (datos.cantidadRecibida() > MAX_CANTIDAD) {
+            throw new IllegalArgumentException("La cantidad no puede superar " + MAX_CANTIDAD + " pares.");
+        }
+        String motivo = datos.motivo() == null ? "" : datos.motivo().trim();
+        if (motivo.isEmpty()) {
+            throw new IllegalArgumentException("Escribe el motivo de la corrección.");
+        }
+        if (motivo.length() > MAX_MOTIVO) {
+            throw new IllegalArgumentException("El motivo no puede superar " + MAX_MOTIVO + " caracteres.");
+        }
+        Traslado traslado = paraCambiar(id);
+        Usuario usuario = usuario(usernameActual);
+        verificarUbicacion(usuario, "recibir", traslado.getOrigen().getId(), traslado.getDestino().getId());
+        if (traslado.getEstado() != EstadoTraslado.EN_MOVIMIENTO) {
+            throw new EstadoNoPermitidoException("Solo se puede corregir la llegada de un traslado En movimiento.");
+        }
+
+        Variante enviada = traslado.getVariante();
+        boolean otraVariante = datos.referenciaId() != null || datos.colorId() != null
+                || datos.tallaId() != null || datos.calidadId() != null;
+        Variante recibida = !otraVariante ? enviada : varianteService.obtenerOCrear(
+                datos.referenciaId() != null ? datos.referenciaId() : enviada.getReferencia().getId(),
+                datos.colorId() != null ? datos.colorId() : enviada.getColor().getId(),
+                datos.tallaId() != null ? datos.tallaId() : enviada.getTalla().getId(),
+                datos.calidadId() != null ? datos.calidadId() : enviada.getCalidad().getId());
+        int cantidad = datos.cantidadRecibida();
+        if (recibida.getId().equals(enviada.getId()) && cantidad == traslado.getCantidad()) {
+            throw new IllegalArgumentException("Llegó lo mismo que se registró: usa Confirmar llegada.");
+        }
+
+        Ubicacion origen = traslado.getOrigen();
+        // 1) Deshacer el despacho registrado
+        inventarioService.sumarStock(enviada.getId(), origen.getId(), traslado.getCantidad());
+        movimientoService.registrarTraslado(enviada, origen, traslado.getCantidad(), usuario);
+        // 2) Sacar del origen lo que de verdad salio
+        int hay = inventarioRepository.cantidadEn(recibida.getId(), origen.getId()).orElse(0);
+        if (cantidad > hay) {
+            throw new IllegalArgumentException("En " + origen.getNombre() + " el sistema solo tiene " + hay
+                    + " par(es) de " + VentaService.descripcion(recibida)
+                    + ". Corrige primero el inventario del origen y luego registra la llegada.");
+        }
+        inventarioService.restarStock(recibida.getId(), origen.getId(), cantidad);
+        movimientoService.registrarTraslado(recibida, origen, -cantidad, usuario);
+        // 3) Entra al destino lo que llego
+        inventarioService.sumarStock(recibida.getId(), traslado.getDestino().getId(), cantidad);
+        movimientoService.registrarTraslado(recibida, traslado.getDestino(), cantidad, usuario);
+
+        traslado.setEstado(EstadoTraslado.LLEGO);
+        traslado.setRecibidoPor(usuario);
+        traslado.setRecibidoEn(Instant.now());
+        traslado.setCantidadRecibida(cantidad);
+        traslado.setVarianteRecibida(recibida);
+        traslado.setMotivoCorreccion(motivo);
+        return aRespuesta(trasladoRepository.save(traslado));
+    }
+
     // Sprint 3: llego mercancia equivocada. El destino no la recibe: los pares vuelven al ORIGEN
     // y queda registrado quien, cuando y por que. Lo puede hacer cualquier Administrador (decision del PO).
     @Transactional
@@ -216,20 +292,23 @@ public class TrasladoService {
         if (usuario.getRol() == Rol.DUENO) {
             return;
         }
+        // Doc Sprint Final 5.3 y 6.8: el rechazo de llegada lo puede hacer cualquier Administrador, desde cualquier ubicacion
+        if ("rechazar".equals(accion) && usuario.getRol() == Rol.ADMIN) {
+            return;
+        }
         Long mia = usuario.getUbicacionId();
         if (mia == null) {
             throw new SinPermisoException("No tienes una ubicación asignada: pídele al Dueño que te asigne una.");
         }
         boolean permitido = switch (accion) {
             case "despachar" -> mia.equals(origenId);
-            case "recibir", "rechazar" -> mia.equals(destinoId);
+            case "recibir" -> mia.equals(destinoId);
             default -> mia.equals(origenId) || mia.equals(destinoId);
         };
         if (!permitido) {
             throw new SinPermisoException(switch (accion) {
                 case "despachar" -> "Solo puedes despachar traslados que salen de tu ubicación.";
                 case "recibir" -> "Solo puedes confirmar la llegada de traslados que llegan a tu ubicación.";
-                case "rechazar" -> "Solo puedes rechazar traslados que llegan a tu ubicación.";
                 case "cancelar" -> "Solo puedes cancelar traslados que salen de tu ubicación o llegan a ella.";
                 default -> "Solo puedes solicitar traslados que salen de tu ubicación o llegan a ella.";
             });
@@ -277,6 +356,9 @@ public class TrasladoService {
                 t.getRechazadoEn(),
                 t.getMotivoRechazo(),
                 t.getRechazadoPor() == null ? null : t.getRechazadoPor().getNombre(),
-                v.getReferencia().getMarca());
+                v.getReferencia().getMarca(),
+                t.getCantidadRecibida(),
+                t.getVarianteRecibida() == null ? null : VentaService.descripcion(t.getVarianteRecibida()),
+                t.getMotivoCorreccion());
     }
 }

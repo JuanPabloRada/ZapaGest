@@ -1,8 +1,7 @@
 // =====================================================================
 // MENÚ POR ROL Y DATOS DEL USUARIO EN LA BARRA SUPERIOR
 // Requiere js/api.js cargado ANTES (usa obtenerUsuarioSesion).
-// Se puede incluir como <script src="js/menu-rol.js"></script> en cada página con menú,
-// o pegar su contenido al final de dashboard.js.
+// Se incluye como <script src="js/menu-rol.js"></script> en cada página con menú.
 // =====================================================================
 (function () {
     const ETIQUETAS_ROL = { DUENO: "Dueño", ADMIN: "Administrador", VENDEDOR: "Vendedor" };

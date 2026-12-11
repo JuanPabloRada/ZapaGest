@@ -18,8 +18,6 @@
     const mensaje = porId("mensaje");
     const tbody = document.querySelector("#tablaCierre tbody");
     const nota = porId("notaCierre");
-    const tbodyMetodos = document.querySelector("#tablaMetodos tbody");
-    const METODOS = { EFECTIVO: "Efectivo", TRANSFERENCIA: "Transferencia", TARJETA: "Tarjeta" };
     const textoVacio = porId("vacio");
 
     let ubicaciones = [];
@@ -30,8 +28,7 @@
 
     // ===== ACCESO A DATOS =====
     // GET /api/ventas/cierre?fecha=YYYY-MM-DD&ubicacionId=
-    //   → { cantidadVentas, pares, total, porMetodo: [{ metodoPago, cantidadVentas, total }] }
-    //   porMetodo con ubicacionId reparte por el subtotal de las líneas de esa ubicación. Si falta, se oculta ese bloque.
+    //   → { cantidadVentas, pares, total, devuelto, neto }
     //   Con ubicacionId: suma solo las líneas que salieron de esa ubicación.
     //   Sin ubicacionId: todo el día (cada venta se cuenta una sola vez).
     // La pantalla hace una llamada por ubicación más una general. Sin vendedor, sin cliente, sin costos.
@@ -39,14 +36,12 @@
     const apiUbicaciones = () => apiFetch("/ubicaciones");
     // El backend responde { ventas, pares, total, devuelto, neto, ubicaciones:[...] }: se adapta a lo que dibuja esta pantalla
     const apiCierre = p => apiFetch(`/ventas/cierre?${new URLSearchParams(p)}`).then(c => ({ cantidadVentas: c.ventas, pares: c.pares,
-        total: c.total, devuelto: c.devuelto, neto: c.neto, porMetodo: c.porMetodo }));
+        total: c.total, devuelto: c.devuelto, neto: c.neto }));
 
     // ===== UTILIDADES =====
     const dinero = n => "$" + miles(n);
     const aISO = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     const desdeISO = texto => { const [a, m, d] = texto.split("-").map(Number); return new Date(a, m - 1, d); };
-    const textoError = e => e instanceof TypeError ? "No se pudo conectar con el servidor." : e.message;
-    const escapar = t => { const d = document.createElement("div"); d.textContent = t ?? ""; return d.innerHTML; };
 
     function moverDia(delta) {
         const d = desdeISO(inputFecha.value);
@@ -71,16 +66,6 @@
             <td class="num">${dinero(general.total)}</td>
         </tr>`;
 
-        const bloque = porId("bloqueMetodos");
-        bloque.hidden = !Array.isArray(general.porMetodo);
-        if (!bloque.hidden) {
-            tbodyMetodos.innerHTML = Object.keys(METODOS).map(clave => {
-                const m = general.porMetodo.find(x => x.metodoPago === clave) ?? { cantidadVentas: 0, total: 0 };
-                return `<tr class="${m.cantidadVentas === 0 ? "sin-ventas" : ""}"><td><span class="punto punto-${clave.toLowerCase()}"></span>${METODOS[clave]}</td>
-                    <td class="num">${miles(m.cantidadVentas)}</td><td class="num"><strong>${dinero(m.total)}</strong></td></tr>`;
-            }).join("");
-        }
-
         // Una venta con pares de varias ubicaciones cuenta en cada una; el total del día la cuenta una sola vez
         const sumaVentas = filas.reduce((s, f) => s + f.datos.cantidadVentas, 0);
         nota.hidden = sumaVentas === general.cantidadVentas;
@@ -94,7 +79,6 @@
 
     function limpiar() {
         tbody.innerHTML = "";
-        tbodyMetodos.innerHTML = "";
         nota.hidden = true;
     }
 

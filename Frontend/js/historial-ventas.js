@@ -50,8 +50,6 @@
     const metodo = m => METODOS[m] ?? m ?? "";
     const dinero = n => "$" + miles(n);
     const aISO = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    const textoError = e => e instanceof TypeError ? "No se pudo conectar con el servidor." : e.message;
-    const escapar = t => { const d = document.createElement("div"); d.textContent = t ?? ""; return d.innerHTML; };
     const hora = iso => new Date(iso).toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" });
 
     function etiquetaDia(iso) {

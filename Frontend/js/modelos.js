@@ -23,12 +23,6 @@ function mostrarMensaje(texto, tipo) {
     mensaje.className = "mensaje " + (tipo || "");
 }
 
-function escapar(texto) {
-    const div = document.createElement("div");
-    div.textContent = texto ?? "";
-    return div.innerHTML.replace(/"/g, "&quot;");
-}
-
 function dinero(numero) {
     return "$" + Number(numero).toLocaleString("es-CO");
 }

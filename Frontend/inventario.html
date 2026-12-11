@@ -187,6 +187,13 @@
                         <p class="descripcion">Si alguien se equivocó (ej. ingresó 100 en vez de 10), deja aquí la cantidad real. Queda registrado quién, cuándo y por qué.</p>
                         <form id="ajusteForm" novalidate>
                             <div class="form-group">
+                                <label for="ajTipo">¿Qué está mal?</label>
+                                <select id="ajTipo">
+                                    <option value="CANTIDAD">La cantidad</option>
+                                    <option value="RECLASIFICACION">La referencia, el color, la talla o la calidad</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
                                 <label for="ajUbicacion">Ubicación</label>
                                 <select id="ajUbicacion"></select>
                             </div>
@@ -195,8 +202,26 @@
                                 <select id="ajVariante"><option value="">Elige primero la ubicación</option></select>
                             </div>
                             <div class="form-group">
-                                <label for="ajCantidad">Cantidad real (pares)</label>
+                                <label for="ajCantidad" id="ajCantidadLabel">Cantidad real (pares)</label>
                                 <input type="text" id="ajCantidad" inputmode="numeric" autocomplete="off" placeholder="Ej. 10">
+                            </div>
+                            <div id="ajDestino" hidden>
+                                <div class="form-group">
+                                    <label for="ajReferencia">Referencia correcta</label>
+                                    <select id="ajReferencia"></select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="ajColor">Color correcto</label>
+                                    <select id="ajColor"><option value="">Elige primero la referencia</option></select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="ajTalla">Talla correcta</label>
+                                    <select id="ajTalla"><option value="">Elige primero la referencia</option></select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="ajCalidad">Calidad correcta</label>
+                                    <select id="ajCalidad"><option value="">Elige primero la referencia</option></select>
+                                </div>
                             </div>
                             <div class="form-group">
                                 <label for="ajMotivo">Motivo</label>
@@ -207,7 +232,7 @@
                         </form>
                         <div class="tabla-scroll">
                             <table class="tabla" id="tablaAjustes">
-                                <thead><tr><th>Fecha</th><th>Producto</th><th>Ubicación</th><th>Antes</th><th>Ahora</th><th>Motivo</th><th>Quién</th></tr></thead>
+                                <thead><tr><th>Fecha</th><th>Tipo</th><th>Producto</th><th>Ubicación</th><th>Antes</th><th>Ahora</th><th>Motivo</th><th>Quién</th></tr></thead>
                                 <tbody></tbody>
                             </table>
                         </div>

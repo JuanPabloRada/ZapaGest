@@ -64,8 +64,6 @@
 
     // ===== UTILIDADES =====
     const aISO = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    const textoError = e => e instanceof TypeError ? "No se pudo conectar con el servidor." : e.message;
-    const escapar = t => { const d = document.createElement("div"); d.textContent = t ?? ""; return d.innerHTML.replace(/"/g, "&quot;"); };
     const hora = iso => new Date(iso).toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" });
     const fechaHora = iso => new Date(iso).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" });
     const pares = n => `${miles(n)} ${n === 1 ? "par" : "pares"}`;

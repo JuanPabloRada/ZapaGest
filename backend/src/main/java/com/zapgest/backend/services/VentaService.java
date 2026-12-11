@@ -96,6 +96,8 @@ public class VentaService {
             throw new IllegalArgumentException("Una venta no puede tener mas de " + MAX_LINEAS + " lineas.");
         }
 
+        com.zapgest.backend.models.MetodoPago metodo = metodoPago(datos.metodoPago());
+
         // 1) Revisar TODAS las lineas antes de tocar el stock
         Set<String> vistas = new HashSet<>();
         List<VentaLinea> lineas = new ArrayList<>();
@@ -134,6 +136,7 @@ public class VentaService {
             total = total.add(l.getSubtotal());
         }
         venta.setTotal(total);
+        venta.setMetodoPago(metodo);
         return aRespuesta(ventaRepository.save(venta));
     }
 
@@ -201,10 +204,22 @@ public class VentaService {
         long ventas = ventaRepository.ventasDistintas(NEGOCIO_ID, inicio, fin, ubicacionId);
         BigDecimal devuelto = posventaRepository == null ? BigDecimal.ZERO
                 : posventaRepository.devueltoEntre(NEGOCIO_ID, inicio, fin, ubicacionId);
-        return new CierreCajaResponse(dia, filas, ventas, pares, total, devuelto, total.subtract(devuelto));
+        return new CierreCajaResponse(dia, filas, ventas, pares, total, devuelto, total.subtract(devuelto),
+                ventaRepository.cierrePorMetodo(NEGOCIO_ID, inicio, fin, ubicacionId));
     }
 
     // ---------- ayudas ----------
+
+    static com.zapgest.backend.models.MetodoPago metodoPago(String texto) {
+        if (texto == null || texto.isBlank()) {
+            throw new IllegalArgumentException("Elige el método de pago.");
+        }
+        try {
+            return com.zapgest.backend.models.MetodoPago.valueOf(texto.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("El método de pago debe ser efectivo, transferencia o tarjeta.");
+        }
+    }
 
     private VentaLinea validarLinea(LineaVentaRequest l, Set<String> vistas) {
         if (l == null || l.varianteId() == null) {
@@ -296,6 +311,6 @@ public class VentaService {
                     l.getId());
         }).toList();
         int pares = venta.getLineas().stream().mapToInt(VentaLinea::getCantidad).sum();
-        return new VentaResponse(venta.getId(), venta.getFecha(), venta.getTotal(), pares, lineas);
+        return new VentaResponse(venta.getId(), venta.getFecha(), venta.getTotal(), pares, lineas, venta.getMetodoPago() == null ? null : venta.getMetodoPago().name());
     }
 }

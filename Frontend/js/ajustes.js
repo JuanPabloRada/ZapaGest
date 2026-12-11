@@ -6,8 +6,6 @@
 
     const $ = id => document.getElementById(id);
     let existencias = [];
-    const textoError = e => e instanceof TypeError ? "No se pudo conectar con el servidor." : e.message;
-    const escapar = t => { const d = document.createElement("div"); d.textContent = t ?? ""; return d.innerHTML.replace(/"/g, "&quot;"); };
     const escribir = (el, texto, tipo) => { el.textContent = texto; el.className = "mensaje " + (tipo || ""); };
     const producto = v => `${v.marca ? v.marca + " " : ""}${v.modelo} · ${v.color} · ${v.talla} · ${v.calidad}`;
 

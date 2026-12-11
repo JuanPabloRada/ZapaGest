@@ -1,5 +1,5 @@
 // Utilidades compartidas del Sprint 3.
-// Cargar después de api.js en Ingreso, Traslados, Ventas y Buscador:
+// Cargar después de api.js en toda página que use estas funciones:
 //   <script src="js/formato.js"></script>
 
 // Hace que un campo (o un contenedor con campos dentro) acepte SOLO dígitos:
@@ -60,4 +60,15 @@ function textoProducto(v) {
 // "Nike Air Force 1 · Blanco · 37 · AAA"
 function textoVariante(v) {
     return [textoProducto(v), v.color, v.talla, v.calidad].filter(Boolean).join(" · ");
+}
+
+// Escapa texto para insertarlo en innerHTML, tanto en contenido como dentro de atributos
+// (value="...", data-id="...", href="..."). Es la única versión: no crear copias en las páginas.
+function escapar(texto) {
+    return String(texto ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
 }

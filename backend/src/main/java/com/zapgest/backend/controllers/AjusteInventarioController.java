@@ -31,6 +31,13 @@ public class AjusteInventarioController {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.corregir(datos, principal.getName()));
     }
 
+    // Correccion de referencia/color/talla/calidad (mismos pares, producto correcto)
+    @PostMapping("/reclasificar")
+    public ResponseEntity<AjusteResponse> reclasificar(
+            @RequestBody com.zapgest.backend.dto.inventario.ReclasificacionRequest datos, Principal principal) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.reclasificar(datos, principal.getName()));
+    }
+
     @GetMapping
     public List<AjusteResponse> listar() {
         return service.listar();

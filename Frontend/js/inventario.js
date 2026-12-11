@@ -62,16 +62,6 @@ function mostrarMensaje(texto, tipo) {
     mensaje.className = "mensaje " + (tipo || "");
 }
 
-function textoError(error) {
-    return error instanceof TypeError ? "No se pudo conectar con el servidor." : error.message;
-}
-
-function escapar(texto) {
-    const div = document.createElement("div");
-    div.textContent = texto ?? "";
-    return div.innerHTML.replace(/"/g, "&quot;");
-}
-
 function dinero(numero) {
     return "$" + Number(numero).toLocaleString("es-CO");
 }

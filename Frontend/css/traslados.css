@@ -395,3 +395,10 @@
         font-size: 13px;
     }
 }
+
+/* Motivo mostrado bajo un traslado rechazado */
+.motivo-rechazo {
+    color: #c0392b;
+    display: block;
+    margin-top: 4px;
+}

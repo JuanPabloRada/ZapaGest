@@ -54,16 +54,6 @@
         elemento.className = "mensaje " + (tipo || "");
     }
 
-    function textoError(error) {
-        return error instanceof TypeError ? "No se pudo conectar con el servidor." : error.message;
-    }
-
-    function escapar(texto) {
-        const div = document.createElement("div");
-        div.textContent = texto ?? "";
-        return div.innerHTML.replace(/"/g, "&quot;");
-    }
-
     const dinero = numero => "$" + Number(numero).toLocaleString("es-CO");
 
     const varianteDe = linea => disponibles.find(v => v.varianteId === linea.varianteId);

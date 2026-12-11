@@ -12,54 +12,6 @@
     <link rel="stylesheet" href="css/inventario.css">
     <link rel="stylesheet" href="css/traslados.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <style>
-        /* Ventana para el motivo del rechazo (puedes moverlo a css/traslados.css) */
-        #rechazoDialog {
-            border: none;
-            border-radius: 12px;
-            padding: 24px;
-            width: min(440px, 92vw);
-            box-shadow: 0 10px 40px rgba(0, 0, 0, .25);
-        }
-
-        #rechazoDialog::backdrop {
-            background: rgba(0, 0, 0, .45);
-        }
-
-        #rechazoDialog h3 {
-            margin: 0 0 8px;
-        }
-
-        #rechazoDialog textarea {
-            width: 100%;
-            min-height: 90px;
-            margin-top: 8px;
-            box-sizing: border-box;
-            resize: vertical;
-            font: inherit;
-            padding: 8px;
-        }
-
-        #rechazoDialog .dialogo-botones {
-            display: flex;
-            justify-content: flex-end;
-            gap: 8px;
-            margin-top: 14px;
-        }
-
-        #rechazoError {
-            color: #c0392b;
-            min-height: 1.2em;
-            margin: 6px 0 0;
-            font-size: .9rem;
-        }
-
-        .motivo-rechazo {
-            color: #c0392b;
-            display: block;
-            margin-top: 4px;
-        }
-    </style>
 </head>
 
 <body>
@@ -312,7 +264,6 @@
 
         </form>
     </dialog>
-
 
     <script src="js/api.js"></script>
     <script src="js/formato.js"></script>

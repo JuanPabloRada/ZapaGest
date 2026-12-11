@@ -53,4 +53,14 @@ public class AjusteInventario {
 
     @Column(nullable = false)
     private Instant fecha;
+
+    // Doc 6.1 ampliado: CANTIDAD (corregir cuantos hay) o RECLASIFICACION (los pares estaban registrados como
+    // otra referencia/color/talla/calidad). null en filas viejas = CANTIDAD.
+    @Column(length = 20)
+    private String tipo;
+
+    // Solo RECLASIFICACION: a que variante pasaron los pares. cantidadAnterior/Nueva son del ORIGEN.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "variante_destino_id")
+    private Variante varianteDestino;
 }

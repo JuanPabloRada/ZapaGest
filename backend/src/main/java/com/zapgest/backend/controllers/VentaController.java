@@ -32,10 +32,32 @@ public class VentaController {
     private final VentaService service;
 
     private final com.zapgest.backend.services.PosventaService posventaService;
+    private final com.zapgest.backend.repositories.UsuarioRepository usuarioRepository;
 
-    public VentaController(VentaService service, com.zapgest.backend.services.PosventaService posventaService) {
+    public VentaController(VentaService service, com.zapgest.backend.services.PosventaService posventaService,
+            com.zapgest.backend.repositories.UsuarioRepository usuarioRepository) {
         this.posventaService = posventaService;
         this.service = service;
+        this.usuarioRepository = usuarioRepository;
+    }
+
+    // Auditoria (hallazgo 3): un Administrador CON ubicacion solo consulta ventas de su ubicacion, aunque pida otra.
+    // Dueno (y un Admin sin ubicacion asignada): null = sin limite.
+    private Long ubicacionForzada(Principal principal) {
+        return usuarioRepository.findByUsername(principal.getName())
+                .filter(u -> u.getRol() == com.zapgest.backend.models.Rol.ADMIN && u.getUbicacionId() != null)
+                .map(com.zapgest.backend.models.Usuario::getUbicacionId)
+                .orElse(null);
+    }
+
+    // Un Admin limitado solo ve una venta si saco pares de su ubicacion; si no, 404 (no revela que existe)
+    private VentaResponse ventaVisible(Long id, Principal principal) {
+        VentaResponse venta = service.detalle(id);
+        Long mia = ubicacionForzada(principal);
+        if (mia != null && venta.lineas().stream().noneMatch(l -> mia.equals(l.ubicacionId()))) {
+            throw new com.zapgest.backend.exceptions.RecursoNoEncontradoException("No se encontró la venta.");
+        }
+        return venta;
     }
 
     @PostMapping
@@ -56,8 +78,10 @@ public class VentaController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
             @RequestParam(required = false) Long ubicacionId,
             @RequestParam(defaultValue = "0") int pagina,
-            @RequestParam(defaultValue = "20") int tamano) {
-        Page<VentaResponse> resultado = service.historial(desde, hasta, ubicacionId, pagina, tamano);
+            @RequestParam(defaultValue = "20") int tamano,
+            Principal principal) {
+        Long mia = ubicacionForzada(principal);
+        Page<VentaResponse> resultado = service.historial(desde, hasta, mia != null ? mia : ubicacionId, pagina, tamano);
         return ResponseEntity.ok()
                 .header(ConsultaInventarioController.HEADER_TOTAL, String.valueOf(resultado.getTotalElements()))
                 .body(resultado.getContent());
@@ -66,25 +90,30 @@ public class VentaController {
     @GetMapping("/cierre")
     public CierreCajaResponse cierre(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
-            @RequestParam(required = false) Long ubicacionId) {
-        return service.cierre(fecha, ubicacionId);
+            @RequestParam(required = false) Long ubicacionId,
+            Principal principal) {
+        Long mia = ubicacionForzada(principal);
+        return service.cierre(fecha, mia != null ? mia : ubicacionId);
     }
 
     // Devoluciones y garantias de una venta (solo Dueno y Administrador)
     @org.springframework.web.bind.annotation.PostMapping("/{id}/posventa")
     public ResponseEntity<com.zapgest.backend.dto.venta.PosventaResponse> posventa(@PathVariable Long id,
             @RequestBody com.zapgest.backend.dto.venta.PosventaRequest datos, Principal principal) {
+        ventaVisible(id, principal);
         return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED)
                 .body(posventaService.registrar(id, datos, principal.getName()));
     }
 
     @GetMapping("/{id}/posventa")
-    public List<com.zapgest.backend.dto.venta.PosventaResponse> posventaDeLaVenta(@PathVariable Long id) {
+    public List<com.zapgest.backend.dto.venta.PosventaResponse> posventaDeLaVenta(@PathVariable Long id,
+            Principal principal) {
+        ventaVisible(id, principal);
         return posventaService.deLaVenta(id);
     }
 
     @GetMapping("/{id}")
-    public VentaResponse detalle(@PathVariable Long id) {
-        return service.detalle(id);
+    public VentaResponse detalle(@PathVariable Long id, Principal principal) {
+        return ventaVisible(id, principal);
     }
 }

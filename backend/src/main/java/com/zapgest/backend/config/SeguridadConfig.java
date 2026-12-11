@@ -24,6 +24,15 @@ import com.zapgest.backend.security.RestAuthenticationEntryPoint;
 @Configuration
 public class SeguridadConfig {
 
+    // Auditoria (hallazgo 8): el login es por JWT (AuthController + UsuarioRepository). Sin este bean, Spring Boot
+    // crea un usuario de desarrollo en memoria y escribe su contrasena en los logs de Render. Este no autentica a nadie.
+    @Bean
+    public org.springframework.security.core.userdetails.UserDetailsService userDetailsService() {
+        return username -> {
+            throw new org.springframework.security.core.userdetails.UsernameNotFoundException("El inicio de sesión es por /api/auth/login.");
+        };
+    }
+
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();

@@ -213,4 +213,37 @@ class VentaApiTest {
                 .content("{\"lineas\":[{\"varianteId\":10,\"ubicacionId\":1,\"cantidad\":1}]}"))
                 .andExpect(status().isConflict());
     }
+
+    // ---------- auditoria, hallazgo 3: Admin limitado a su ubicacion ----------
+
+    private String bearerAdminEn(String username, Long ubicacionId) {
+        String token = bearer(username, Rol.ADMIN);
+        usuarioRepository.findByUsername(username).orElseThrow().setUbicacionId(ubicacionId);
+        return token;
+    }
+
+    @Test
+    void elAdminConUbicacionSoloVeElHistorialYElCierreDeLaSuya() throws Exception {
+        String t = bearerAdminEn("adminLocal", 2L);
+        mvc.perform(get("/api/ventas").param("ubicacionId", "1").header("Authorization", t)).andExpect(status().isOk());
+        verify(ventaService).historial(any(), any(), eq(2L), org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt());
+        mvc.perform(get("/api/ventas/cierre").param("ubicacionId", "1").header("Authorization", t)).andExpect(status().isOk());
+        verify(ventaService).cierre(any(), eq(2L));
+    }
+
+    @Test
+    void elDuenoPuedeElegirCualquierUbicacion() throws Exception {
+        mvc.perform(get("/api/ventas/cierre").param("ubicacionId", "1").header("Authorization", bearer("dueno", Rol.DUENO)))
+                .andExpect(status().isOk());
+        verify(ventaService).cierre(any(), eq(1L));
+    }
+
+    @Test
+    void elAdminNoVeElDetalleDeUnaVentaDeOtraUbicacion() throws Exception {
+        when(ventaService.detalle(77L)).thenReturn(respuesta()); // la venta 77 saco pares de la ubicacion 1
+        mvc.perform(get("/api/ventas/77").header("Authorization", bearerAdminEn("adminLocal", 2L)))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/ventas/77").header("Authorization", bearerAdminEn("adminApto", 1L)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(77));
+    }
 }

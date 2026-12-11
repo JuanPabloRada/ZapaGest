@@ -95,7 +95,7 @@
 
 
 /* ----- Pantallas medianas y pequeñas: cada usuario es una tarjeta ----- */
-@media (max-width: 800px) {
+@media (max-width: 1100px) { /* auditoria: antes 800px; entre 800 y 1100 la tabla quedaba cortada dentro de la tarjeta */
 
     .bodegas-grid {
         padding: 15px;
@@ -121,6 +121,7 @@
     }
 
     #tablaUsuarios tr {
+        box-sizing: border-box; /* auditoria: con el padding, la tarjeta ya no se sale por la derecha */
         margin-bottom: 14px;
         padding: 6px 14px;
         border: 1px solid rgba(255, 255, 255, 0.18);
@@ -137,6 +138,9 @@
         border-bottom: 1px solid rgba(255, 255, 255, 0.12);
         text-align: right;
         white-space: normal;
+        min-width: 0;
+        flex-wrap: wrap;              /* si no cabe, el dato baja debajo de su etiqueta */
+        overflow-wrap: break-word;    /* nombres y usuarios largos bajan de linea en vez de salirse */
     }
 
     #tablaUsuarios td:last-child {
@@ -158,6 +162,13 @@
     #tablaUsuarios td:nth-child(3)::before { content: "Rol"; }
     #tablaUsuarios td:nth-child(4)::before { content: "Ubicación"; }
     #tablaUsuarios td:nth-child(5)::before { content: "Estado"; }
+    #tablaUsuarios td:nth-child(6)::before { content: "Acción"; }
+
+    /* El titulo y el contador bajan de linea si no caben */
+    .panel:has(#tablaUsuarios) .panel-encabezado {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
 
     #tablaUsuarios select {
         min-width: 0;

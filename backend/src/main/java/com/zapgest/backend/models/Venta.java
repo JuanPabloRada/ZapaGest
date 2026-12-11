@@ -38,6 +38,11 @@ public class Venta {
     @Column(nullable = false, precision = 14, scale = 2)
     private BigDecimal total;
 
+    // Acepta null: las ventas registradas antes de este cambio no tienen metodo de pago
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @Column(name = "metodo_pago", length = 20)
+    private MetodoPago metodoPago;
+
     @OneToMany(mappedBy = "venta", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<VentaLinea> lineas = new ArrayList<>();
 }

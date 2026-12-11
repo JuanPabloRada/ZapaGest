@@ -55,6 +55,28 @@ public class UbicacionService {
                 && repository.countByNegocioIdAndActivaTrue(NEGOCIO_ID) >= MAX_UBICACIONES_ACTIVAS) {
             throw new IllegalStateException("Ha alcanzado el límite máximo permitido de 10 ubicaciones");
         }
+        // Sprint 2 (decision del PO): no se desactiva una ubicacion que todavia tiene pares,
+        // para no dejar stock "huerfano". Primero hay que sacar o trasladar esas unidades.
+        if (Boolean.FALSE.equals(activa) && Boolean.TRUE.equals(ubicacion.getActiva())) {
+            // Sprint 3: tampoco si participa en traslados solicitados o en movimiento
+            long traslados = repository.trasladosPendientes(ubicacion.getId());
+            if (traslados > 0) {
+                throw new IllegalArgumentException("No se puede desactivar la ubicación: tiene " + traslados
+                        + (traslados == 1 ? " traslado pendiente" : " traslados pendientes")
+                        + ". Primero deben recibirse o cancelarse.");
+            }
+            long usuarios = repository.usuariosActivos(ubicacion.getId());
+            if (usuarios > 0) {
+                throw new IllegalArgumentException("No se puede desactivar la ubicación: tiene " + usuarios
+                        + (usuarios == 1 ? " usuario activo asignado" : " usuarios activos asignados")
+                        + ". Primero cámbialos de ubicación.");
+            }
+            long pares = repository.paresEnInventario(ubicacion.getId());
+            if (pares > 0) {
+                throw new IllegalArgumentException("No se puede desactivar la ubicación: tiene " + pares
+                        + (pares == 1 ? " par" : " pares") + " en inventario. Primero deben salir o trasladarse.");
+            }
+        }
         ubicacion.setActiva(activa);
         return repository.save(ubicacion);
     }

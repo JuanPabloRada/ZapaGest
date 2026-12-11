@@ -1,0 +1,166 @@
+/* Estilos solo para la pantalla de Cierre de caja.
+   Reutiliza .panel, .tabla, .mensaje y .vacio de bodegas.css. */
+
+/* Barra de día: anterior, fecha, siguiente, hoy */
+.acciones-cierre {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.acciones-cierre input[type="date"] {
+    padding: 10px;
+    border: 2px solid #0f203e;
+    border-radius: 5px;
+    font-size: 16px;
+    background: #fff;
+    color: #0f203e;
+}
+
+.acciones-cierre input[type="date"]:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 5px rgba(37, 99, 235, 0.5);
+}
+
+.acciones-cierre button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* Hoja del cierre: banda azul con el título */
+.cierre h2 {
+    margin: 18px 0 8px;
+    padding: 14px 18px;
+    border-radius: 8px;
+    background-color: #0f203e;
+    color: #fff;
+}
+
+.cierre-ayuda {
+    margin: 0 0 14px;
+    color: #6b7280;
+    font-size: 15px;
+}
+
+/* Encabezados azules y cifras con color */
+.cierre .tabla thead th {
+    background: #0f203e;
+    color: #fff;
+}
+
+.cierre .tabla td.num strong {
+    color: #1d4ed8;
+}
+
+.cierre .tabla tbody tr:nth-child(even):not(.fila-total) td {
+    background: #f4f7fd;
+}
+
+.tabla th.num,
+.tabla td.num {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.tabla tr.sin-ventas td {
+    color: #6b7280;
+}
+
+.tabla tr.fila-total td {
+    font-weight: 700;
+    color: #fff;
+    background: #2563eb;
+    font-size: 17px;
+}
+
+
+.cierre-subtitulo {
+    margin: 22px 0 8px;
+    padding-left: 10px;
+    border-left: 5px solid #2563eb;
+    color: #0f203e;
+    font-size: 18px;
+}
+
+/* Punto de color por método de pago */
+.punto {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-right: 8px;
+    border-radius: 50%;
+    background: #6b7280;
+}
+
+.punto-efectivo { background: #16a34a; }
+.punto-transferencia { background: #2563eb; }
+.punto-tarjeta { background: #7c3aed; }
+
+.nota-cierre {
+    margin: 10px 0 0;
+    color: #6b7280;
+    font-size: 14px;
+}
+
+.cierre-pie {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 2px solid #e5e7eb;
+}
+
+.cierre-pie p {
+    margin: 0;
+}
+
+.cierre-responsable {
+    color: #1e3a5f;
+    font-size: 15px;
+}
+
+.solo-impresion {
+    display: none;
+}
+
+/* Al imprimir: solo la hoja del cierre, sin menús ni botones */
+@media print {
+    .sidebar,
+    .topbar,
+    .acciones-cierre,
+    .dashboard > h1,
+    .dashboard > .descripcion,
+    #imprimirBtn,
+    #mensaje {
+        display: none !important;
+    }
+
+    /* Sin colores de fondo al imprimir (ahorra tinta) */
+    .cierre h2 {
+        background: none;
+        color: #000;
+        padding: 0;
+    }
+
+    .cierre .tabla thead th,
+    .tabla tr.fila-total td,
+    .cierre .tabla tbody tr:nth-child(even) td {
+        background: none !important;
+        color: #000 !important;
+    }
+
+    .solo-impresion {
+        display: block;
+        color: #333;
+        font-size: 14px;
+    }
+
+    .cierre-pie {
+        justify-content: flex-start;
+    }
+}

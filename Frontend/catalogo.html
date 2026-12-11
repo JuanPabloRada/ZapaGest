@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ZapaGest - Catálogo</title>
-    <link rel="icon" href="img/logo software.png" type="image/svg+xml">
+    <link rel="icon" href="img/logo software.png" type="image/png">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/dashboard.css">
     <link rel="stylesheet" href="css/bodegas.css"> <!-- tabla, mensajes, contador -->
@@ -33,7 +33,7 @@
 
                 <a href="bodegas.html" class="menu-item">
                     <i class="fa-solid fa-shop"></i>
-                    <span>Bodegas</span>
+                    <span>Ubicaciones</span>
                 </a>
 
                 <a href="calidades.html" class="menu-item">
@@ -51,9 +51,45 @@
                     <span>Modelos</span>
                 </a>
 
+
+                <a href="inventario.html" class="menu-item">
+                    <i class="fa-solid fa-boxes-stacked"></i>
+                    <span>Inventario</span>
+                </a>
+
+                <a href="buscador.html" class="menu-item">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <span>Buscar</span>
+                </a>
+
                 <a href="usuarios.html" class="menu-item">
                     <i class="fa-solid fa-users"></i>
                     <span>Usuarios</span>
+                </a>
+
+                <a href="traslados.html" class="menu-item">
+                    <i class="fa-solid fa-truck-fast"></i>
+                    <span>Traslados</span>
+                </a>
+
+                <a href="ventas.html" class="menu-item">
+                    <i class="fa-solid fa-cash-register"></i>
+                    <span>Ventas</span>
+                </a>
+
+                <a href="historial-ventas.html" class="menu-item">
+                    <i class="fa-solid fa-receipt"></i>
+                    <span>Historial de Ventas</span>
+                </a>
+
+                <a href="cierre-caja.html" class="menu-item">
+                    <i class="fa-solid fa-calculator"></i>
+                    <span>Cierre de caja</span>
+                </a>
+
+                <a href="cierre-caja.html" class="menu-item">
+                    <i class="fa-solid fa-calculator"></i>
+                    <span>Cierre de caja</span>
                 </a>
 
             </nav>
@@ -65,8 +101,12 @@
 
             <header class="topbar">
 
-                <div class="buscador">
-                    <input type="text" id="searchInput" placeholder="Buscar...">
+                <div class="topbar-izq">
+                    <button type="button" id="menuToggle" class="menu-toggle" aria-label="Mostrar u ocultar menú"
+                        aria-expanded="true">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <img src="img/logo principal 2.png" class="topbar-logo" alt="ZapaGest">
                 </div>
 
                 <div class="usuario-menu">

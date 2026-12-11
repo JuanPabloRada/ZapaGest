@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ZapaGest - Usuarios</title>
-    <link rel="icon" href="img/logo software.png" type="image/svg+xml">
+    <link rel="icon" href="img/logo software.png" type="image/png">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/dashboard.css">
     <link rel="stylesheet" href="css/bodegas.css">
@@ -25,15 +25,15 @@
             </div>
 
             <nav class="menu">
- 
-                <a href="dashboard.html" class="menu-item active">
+
+                <a href="dashboard.html" class="menu-item ">
                     <i class="fa-solid fa-house"></i>
                     <span>Inicio</span>
                 </a>
 
                 <a href="bodegas.html" class="menu-item">
                     <i class="fa-solid fa-shop"></i>
-                    <span>Bodegas</span>
+                    <span>Ubicaciones</span>
                 </a>
 
                 <a href="calidades.html" class="menu-item">
@@ -51,15 +51,42 @@
                     <span>Modelos</span>
                 </a>
 
-                <a href="usuarios.html" class="menu-item">
+                <a href="inventario.html" class="menu-item">
+                    <i class="fa-solid fa-boxes-stacked"></i>
+                    <span>Inventario</span>
+                </a>
+
+                <a href="buscador.html" class="menu-item">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <span>Buscar</span>
+                </a>
+
+                <a href="usuarios.html" class="menu-item active">
                     <i class="fa-solid fa-users"></i>
                     <span>Usuarios</span>
                 </a>
 
+                <a href="traslados.html" class="menu-item">
+                    <i class="fa-solid fa-truck-fast"></i>
+                    <span>Traslados</span>
+                </a>
+
+                <a href="ventas.html" class="menu-item">
+                    <i class="fa-solid fa-cash-register"></i>
+                    <span>Ventas</span>
+                </a>
+
+                <a href="historial-ventas.html" class="menu-item">
+                    <i class="fa-solid fa-receipt"></i>
+                    <span>Historial de Ventas</span>
+                </a>
+
+                <a href="cierre-caja.html" class="menu-item">
+                    <i class="fa-solid fa-calculator"></i>
+                    <span>Cierre de caja</span>
+                </a>
 
             </nav>
-
-
 
         </aside>
 
@@ -69,8 +96,12 @@
 
             <header class="topbar">
 
-                <div class="buscador focus">
-                    <input type="text" id="searchInput" placeholder="Buscar...">
+                <div class="topbar-izq">
+                    <button type="button" id="menuToggle" class="menu-toggle" aria-label="Mostrar u ocultar menú"
+                        aria-expanded="true">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <img src="img/logo principal 2.png" class="topbar-logo" alt="ZapaGest">
                 </div>
 
 
@@ -109,7 +140,7 @@
 
             <section class="dashboard">
                 <h1>Usuarios</h1>
-                <p class="descripcion">Crea usuarios y asigna sus roles de acceso.</p>
+                <p class="descripcion">Crea usuarios y asigna su rol y su ubicación. La ubicación define qué puede hacer cada uno en los traslados.</p>
                 <div class="bodegas-grid">
                     <section class="panel">
                         <h2>Nuevo usuario</h2>
@@ -134,6 +165,10 @@
                                     <option value="DUENO">Dueño</option>
                                 </select>
                             </div>
+                            <div class="form-group">
+                                <label for="ubicacion">Ubicación</label>
+                                <select class="rol-diseno" id="ubicacion" name="ubicacionId" required></select>
+                            </div>
                             <button type="submit" id="guardarBtn">Crear usuario</button>
                             <p id="mensaje" class="mensaje" role="status"></p>
                         </form>
@@ -149,7 +184,10 @@
                                     <th>Nombre</th>
                                     <th>Usuario</th>
                                     <th>Rol</th>
+                                    <th>Ubicación</th>
                                     <th>Estado</th>
+                                    <th>Acción</th>
+
                                 </tr>
                             </thead>
                             <tbody></tbody>

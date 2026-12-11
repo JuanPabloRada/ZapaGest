@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZapaGest - Traslados</title>
+    <link rel="icon" href="img/logo software.png" type="image/png">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/bodegas.css">
+    <link rel="stylesheet" href="css/inventario.css">
+    <link rel="stylesheet" href="css/traslados.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* Ventana para el motivo del rechazo (puedes moverlo a css/traslados.css) */
+        #rechazoDialog { border: none; border-radius: 12px; padding: 24px; width: min(440px, 92vw); box-shadow: 0 10px 40px rgba(0, 0, 0, .25); }
+        #rechazoDialog::backdrop { background: rgba(0, 0, 0, .45); }
+        #rechazoDialog h3 { margin: 0 0 8px; }
+        #rechazoDialog textarea { width: 100%; min-height: 90px; margin-top: 8px; box-sizing: border-box; resize: vertical; font: inherit; padding: 8px; }
+        #rechazoDialog .dialogo-botones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+        #rechazoError { color: #c0392b; min-height: 1.2em; margin: 6px 0 0; font-size: .9rem; }
+        .motivo-rechazo { color: #c0392b; display: block; margin-top: 4px; }
+    </style>
+</head>
+
+<body>
+
+    <div class="app">
+
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <img src="img/logo principal.png" alt="ZapaGest">
+            </div>
+
+            <nav class="menu">
+
+                <a href="dashboard.html" class="menu-item">
+                    <i class="fa-solid fa-house"></i>
+                    <span>Inicio</span>
+                </a>
+
+                <a href="bodegas.html" class="menu-item ">
+                    <i class="fa-solid fa-shop"></i>
+                    <span>Ubicaciones</span>
+                </a>
+
+                <a href="calidades.html" class="menu-item">
+                    <i class="fa-solid fa-pen"></i>
+                    <span>Calidades</span>
+                </a>
+
+                <a href="catalogo.html" class="menu-item">
+                    <i class="fa-solid fa-folder-open"></i>
+                    <span>Catálogo</span>
+                </a>
+
+                <a href="modelos.html" class="menu-item">
+                    <i class="fa-solid fa-shoe-prints"></i>
+                    <span>Modelos</span>
+                </a>
+
+                <a href="inventario.html" class="menu-item">
+                    <i class="fa-solid fa-boxes-stacked"></i>
+                    <span>Inventario</span>
+                </a>
+
+                <a href="buscador.html" class="menu-item">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <span>Buscar</span>
+                </a>
+
+                <a href="usuarios.html" class="menu-item">
+                    <i class="fa-solid fa-users"></i>
+                    <span>Usuarios</span>
+                </a>
+
+                <a href="traslados.html" class="menu-item active">
+                    <i class="fa-solid fa-truck-fast"></i>
+                    <span>Traslados</span>
+                </a>
+
+                <a href="ventas.html" class="menu-item">
+                    <i class="fa-solid fa-cash-register"></i>
+                    <span>Ventas</span>
+                </a>
+
+                <a href="historial-ventas.html" class="menu-item">
+                    <i class="fa-solid fa-receipt"></i>
+                    <span>Historial de Ventas</span>
+                </a>
+
+                <a href="cierre-caja.html" class="menu-item">
+                    <i class="fa-solid fa-calculator"></i>
+                    <span>Cierre de caja</span>
+                </a>
+
+            </nav>
+        </aside>
+
+        <main class="contenido">
+
+            <header class="topbar">
+                <div class="topbar-izq">
+                    <button type="button" id="menuToggle" class="menu-toggle" aria-label="Mostrar u ocultar menú"
+                        aria-expanded="true">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <img src="img/logo principal 2.png" class="topbar-logo" alt="ZapaGest">
+                </div>
+
+                <div class="usuario-menu">
+                    <button class="usuario" id="usuarioBtn" aria-expanded="false">
+                        <i class="fa-solid fa-circle-user avatar"></i>
+                        <div class="usuario-info">
+                            <strong></strong>
+                            <small class="rol"></small>
+                        </div>
+                        <i class="fa-solid fa-chevron-down flecha"></i>
+                    </button>
+
+                    <div class="dropdown" id="usuarioDropdown">
+                        <div class="dropdown-perfil">
+                            <i class="fa-solid fa-circle-user"></i>
+                            <div>
+                                <strong></strong>
+                                <small class="rol"></small>
+                            </div>
+                        </div>
+                        <hr>
+                        <button id="logoutButton" class="dropdown-item logout">
+                            <i class="fa-solid fa-right-from-bracket"></i> Cerrar sesión
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <section class="dashboard">
+
+                <h1>Traslados</h1>
+                <p class="descripcion">
+                    Mueve mercancía entre ubicaciones. Cada traslado pasa por tres estados:
+                    <strong>Solicitado → En movimiento → Llegó al local</strong>.
+                    Si la mercancía llega mal, se puede <strong>rechazar la llegada</strong> indicando el motivo.
+                </p>
+
+                <div class="bodegas-grid">
+
+                    <section class="panel">
+                        <h2>Nuevo traslado</h2>
+
+                        <form id="trasladoForm" novalidate>
+                            <div class="fila-form">
+                                <div class="form-group">
+                                    <label for="origen">Origen</label>
+                                    <select id="origen"></select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="destino">Destino</label>
+                                    <select id="destino"></select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="variante">Variante</label>
+                                    <select id="variante"></select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="cantidad">Cantidad (pares)</label>
+                                    <input type="text" id="cantidad" inputmode="numeric" autocomplete="off" placeholder="Ej. 10">
+                                </div>
+                            </div>
+
+                            <p id="disponible" class="precio-hint" hidden></p>
+
+                            <button type="submit" id="guardarBtn">Solicitar traslado</button>
+                            <p id="mensaje" class="mensaje" role="status"></p>
+                        </form>
+                    </section>
+
+                    <section class="panel">
+                        <div class="panel-encabezado">
+                            <h2>Traslados</h2>
+                            <span id="contador" class="contador">0</span>
+                        </div>
+
+                        <div class="chips-estado">
+                            <button type="button" class="activo" data-estado="">Todos</button>
+                            <button type="button" data-estado="SOLICITADO"><i class="fa-solid fa-clipboard-list"></i> Solicitados</button>
+                            <button type="button" data-estado="EN_MOVIMIENTO"><i class="fa-solid fa-truck-fast"></i> En movimiento</button>
+                            <button type="button" data-estado="LLEGO"><i class="fa-solid fa-circle-check"></i> Llegaron</button>
+                            <button type="button" data-estado="RECHAZADO"><i class="fa-solid fa-circle-xmark"></i> Rechazados</button>
+                        </div>
+
+                        <div class="tabla-scroll">
+                            <table class="tabla" id="tablaTraslados">
+                                <thead>
+                                    <tr>
+                                        <th>Traslado</th>
+                                        <th>Variante</th>
+                                        <th>Ruta</th>
+                                        <th>Cant.</th>
+                                        <th>Estado</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+
+                        <p id="vacio" class="vacio" hidden>No hay traslados en este estado.</p>
+                    </section>
+
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <dialog id="rechazoDialog">
+        <form id="rechazoForm" method="dialog" novalidate>
+            <h3>Rechazar llegada</h3>
+            <p id="rechazoResumen"></p>
+            <label for="rechazoMotivo">¿Por qué rechazas la llegada?</label>
+            <textarea id="rechazoMotivo" maxlength="200" placeholder="Ej. Llegaron cajas mojadas / talla distinta a la pedida"></textarea>
+            <p id="rechazoError" role="alert"></p>
+            <div class="dialogo-botones">
+                <button type="button" id="rechazoCancelar">Volver</button>
+                <button type="submit" id="rechazoConfirmar" class="peligro">Rechazar llegada</button>
+            </div>
+        </form>
+    </dialog>
+
+    <script src="js/api.js"></script>
+    <script src="js/formato.js"></script>
+    <script src="js/menu-rol.js"></script>
+    <script src="js/dashboard.js"></script>
+    <script src="js/traslados.js"></script>
+
+</body>
+
+</html>

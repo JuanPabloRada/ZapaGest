@@ -18,6 +18,12 @@ public record CatalogoResponse(
         List<PrecioResponse> precios,
         Boolean activa) {
 
+    public CatalogoResponse sinCosto() {
+        return new CatalogoResponse(id, referencia, nombre, marca, colores, tallas, precios.stream()
+                .map(p -> new PrecioResponse(p.calidadId(), p.calidad(), null, p.precioMinimo(), p.precioSugerido()))
+                .toList(), activa);
+    }
+
     public static CatalogoResponse desde(Referencia r) {
         List<String> colores = r.getColores().stream()
                 .map(Color::getNombre)

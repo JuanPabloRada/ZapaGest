@@ -1,0 +1,175 @@
+/* Estilos solo para la pantalla de Ventas realizadas.
+   Reutiliza .panel, .form-group, .mensaje, .vacio y .contador de bodegas.css. */
+
+.dashboard .panel + .panel {
+    margin-top: 20px;
+}
+
+/* Búsqueda: caja blanca con los filtros de fecha y ubicación */
+.filtros-historial {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 220px));
+    gap: 0 10px;
+    margin-bottom: 14px;
+    padding: 14px 14px 4px;
+    background: #fff;
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+}
+
+.filtros-historial .form-group select,
+.filtros-historial .form-group input[type="date"] {
+    width: 100%;
+    padding: 10px;
+    border: 2px solid #0f203e;
+    border-radius: 5px;
+    font-size: 16px;
+    background: #fff;
+    color: #0f203e;
+}
+
+.filtros-historial .form-group select:focus,
+.filtros-historial .form-group input[type="date"]:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 5px rgba(37, 99, 235, 0.5);
+}
+
+.filtros-historial .form-group select:disabled {
+    background: #f1f3f7;
+    color: #6b7280;
+}
+
+/* Lista de ventas tipo movimientos */
+.lista-movimientos {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.dia-titulo {
+    margin: 16px 0 2px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #6b7280;
+    text-transform: capitalize;
+}
+
+/* Cada venta: tarjeta de fondo azul */
+.movimiento {
+    border: 2px solid #0f203e;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #0f203e;
+    color: #fff;
+}
+
+/* Fila tocable: sin el estilo azul de .panel button */
+.panel .movimiento-fila {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    margin: 0;
+    padding: 12px 14px;
+    background: transparent;
+    color: #fff;
+    border: none;
+    border-radius: 0;
+    text-align: left;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.panel .movimiento-fila:hover,
+.panel .movimiento-fila[aria-expanded="true"] {
+    background: #1e3a5f;
+    color: #fff;
+}
+
+.movimiento-icono {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+}
+
+.movimiento-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.movimiento-info small {
+    color: #cbd5e1;
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.movimiento-total {
+    white-space: nowrap;
+    font-size: 18px;
+    color: #fff;
+}
+
+/* Detalle que se despliega al tocar una venta */
+.movimiento-detalle {
+    padding: 6px 14px 14px;
+    background: #16305a;
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+    color: #e5edf9;
+    overflow-x: auto;
+}
+
+.movimiento-detalle table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+}
+
+.movimiento-detalle th,
+.movimiento-detalle td {
+    padding: 8px 6px;
+    text-align: left;
+    font-size: 15px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.movimiento-detalle th {
+    color: #cbd5e1;
+    font-weight: 600;
+}
+
+.movimiento-detalle small {
+    color: #cbd5e1;
+}
+
+.movimiento-detalle .total-detalle {
+    margin: 12px 0 0;
+    text-align: right;
+    color: #fff;
+}
+
+#verMasBtn {
+    display: block;
+    margin: 14px auto 0;
+}
+
+@media (max-width: 800px) {
+    .filtros-historial {
+        grid-template-columns: 1fr;
+    }
+}
+/* Devoluciones y garantías dentro del detalle */
+.posventa { margin-top: 1rem; border-top: 1px solid #e5e7eb; padding-top: .75rem; }
+.form-posventa { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0; }
+.form-posventa select, .form-posventa input { flex: 1 1 160px; min-width: 0; padding: .45rem; }
+.form-posventa .mensaje { flex-basis: 100%; margin: 0; }

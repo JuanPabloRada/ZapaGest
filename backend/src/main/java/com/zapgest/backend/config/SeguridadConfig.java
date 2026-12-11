@@ -39,6 +39,8 @@ public class SeguridadConfig {
                 .toList());
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type"));
+        // El navegador solo deja leer a JavaScript los headers que se exponen aqui (total de la busqueda, HU-09)
+        configuration.setExposedHeaders(Arrays.asList("X-Total-Count"));
         configuration.setAllowCredentials(false);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
@@ -67,6 +69,7 @@ public class SeguridadConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/usuarios/**").hasRole("DUENO")
                         .requestMatchers(HttpMethod.POST, "/api/usuarios/**").hasRole("DUENO")
+                        .requestMatchers(HttpMethod.PATCH, "/api/usuarios/**").hasRole("DUENO")
                         .requestMatchers(HttpMethod.GET, "/api/calidades/**").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/calidades/**").hasRole("DUENO")
                         .requestMatchers(HttpMethod.PUT, "/api/calidades/**").hasRole("DUENO")
@@ -74,9 +77,28 @@ public class SeguridadConfig {
                         .requestMatchers(HttpMethod.POST, "/api/ubicaciones/**").hasAnyRole("DUENO", "ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/ubicaciones/**").hasAnyRole("DUENO", "ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/ubicaciones/**").hasAnyRole("DUENO", "ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/catalogo/**").authenticated()
+                        // Consulta de disponibilidad y ubicacion (HU-09/HU-10): cualquier usuario con login
+                        .requestMatchers(HttpMethod.GET, "/api/inventario/buscar").authenticated()
+                        // HU-07: ingresar mercancia es de quien maneja el inventario
+                        .requestMatchers(HttpMethod.POST, "/api/inventario/ingresos").hasAnyRole("DUENO", "ADMIN")
+                        // Sprint 3: correccion de inventario (error humano), con motivo y trazabilidad
+                        .requestMatchers("/api/inventario/ajustes/**").hasAnyRole("DUENO", "ADMIN")
+                        // Traslados entre ubicaciones (Sprint 3): solicitar, despachar, recibir y cancelar
+                        .requestMatchers(HttpMethod.GET, "/api/inventario/existencias").hasAnyRole("DUENO", "ADMIN")
+                        .requestMatchers("/api/traslados/**").hasAnyRole("DUENO", "ADMIN")
+                        // HU-16 Ventas (Sprint 3): registrar lo hacen los tres roles; la lista, Dueno y Admin
+                        .requestMatchers(HttpMethod.POST, "/api/ventas").hasAnyRole("DUENO", "ADMIN", "VENDEDOR")
+                        // Devoluciones y garantias: devuelven dinero o pares, solo Dueno y Administrador
+                        .requestMatchers(HttpMethod.POST, "/api/ventas/*/posventa").hasAnyRole("DUENO", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/ventas/disponibles").hasAnyRole("DUENO", "ADMIN", "VENDEDOR")
+                        .requestMatchers(HttpMethod.GET, "/api/ventas/**").hasAnyRole("DUENO", "ADMIN")
+                        // Catalogo y opciones para el ingreso (HU-05/HU-07): solo DUENO y ADMIN, porque
+                        // trae costo y precio minimo. El vendedor usa /colores, /tallas, /calidades y /inventario/buscar.
+                        .requestMatchers(HttpMethod.GET, "/api/catalogo/**").hasAnyRole("DUENO", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/catalogo/**").hasAnyRole("DUENO", "ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/catalogo/**").hasAnyRole("DUENO", "ADMIN")
+                        // HU-12/HU-13: costo y precios por variante, solo el Dueño
+                        .requestMatchers("/api/variantes/**").hasRole("DUENO")
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
